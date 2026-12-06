@@ -1,4 +1,4 @@
-/* Meal Pond 🥗🐸: a meal-plan-first carb and exercise log.
+/* Meal Pond 🥗🐢: a meal-plan-first carb and exercise log.
    Everything lives in localStorage under MealPond_V1. No build step. */
 (function () {
   'use strict';
@@ -41,18 +41,18 @@
   ];
 
   const QUOTES = [
-    '🐸 Every lily pad starts with one hop.',
+    '🐢 Every journey starts with one little step.',
     '🥗 A plan is just a kind note to future you.',
-    '🌿 Fuel the frog, then go hop.',
-    '🚶 A short walk still counts. Ribbit!',
-    '🍓 Progress, not perfection, little frog.',
+    '🌿 Fuel the turtle, then go explore.',
+    '🚶 A short walk still counts. Slow and steady!',
+    '🍓 Progress, not perfection, little turtle.',
     '🪷 Plan your plates, then enjoy them.',
-    '🌱 Small hops every day make big leaps.',
+    '🌱 Small steps every day add up.',
     '💧 Sip some water, stretch those legs.',
     '🍽️ Listen to your tummy; it knows the pond.',
-    '🐸 Off-plan days are part of the plan.',
+    '🐢 Off-plan days are part of the plan.',
     '🌼 Movement is a celebration, not a punishment.',
-    '🥕 Crunchy snacks, happy hops.'
+    '🥕 Crunchy snacks, happy shell.'
   ];
 
   // ---------- helpers ----------
@@ -185,8 +185,8 @@
       $('#exMinutes').value = '';
       const before = dayStats(currentDay).move - minutes;
       refresh();
-      if (before < state.settings.moveGoal && before + minutes >= state.settings.moveGoal) toast('🎉 Movement goal reached! Ribbit!');
-      else toast(`🐸 ${minutes} min logged`);
+      if (before < state.settings.moveGoal && before + minutes >= state.settings.moveGoal) toast('🎉 Movement goal reached! Slow and steady wins!');
+      else toast(`🐢 ${minutes} min logged`);
     });
   }
 
@@ -234,7 +234,7 @@
       const label = (ACTIVITIES.find(a => a[0] === e.type) || ACTIVITIES[ACTIVITIES.length - 1])[1];
       return `<li data-id="${e.id}"><span class="item-name">${label}</span><span class="item-meta">${INTENSITY[e.intensity] || ''}</span>
         <strong>${e.minutes} min</strong><button class="btn-x" type="button" data-act="del-ex" aria-label="Remove">×</button></li>`;
-    }).join('') : '<li class="muted">No movement logged yet. Any hop counts! 🐸</li>';
+    }).join('') : '<li class="muted">No movement logged yet. Every step counts! 🐢</li>';
   }
 
   function itemAction(e, dayKeyGetter) {
@@ -571,7 +571,7 @@
         ${i.count > 1 ? `<span class="count">×${i.count}</span>` : ''}
         ${i.extra ? '<button class="btn-x" type="button" data-act="del-g" aria-label="Remove">×</button>' : ''}
       </li>`).join('')
-      : '<li class="muted">Plan some meals for this week and their ingredients will show up here. 🐸</li>';
+      : '<li class="muted">Plan some meals for this week and their ingredients will show up here. 🐢</li>';
   }
 
   // ================= TRENDS =================

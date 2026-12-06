@@ -1,6 +1,6 @@
-# 🥗 Meal Pond 🐸
+# 🥗 Meal Pond 🐢
 
-A cozy, frog-themed app for planning meals and keeping an eye on carbs and exercise. It's meal-plan first: plan the week, then tick off what you actually ate. It runs entirely in the browser and has no build step.
+A cozy, turtle-themed app for planning meals and keeping an eye on carbs and exercise. It's meal-plan first: plan the week, then tick off what you actually ate. It runs entirely in the browser and has no build step.
 
 It's the sibling of [Daily Checklist Hub + Progress Pond](https://github.com/spaceegrace/daily-graph-pro), made for someone who doesn't have diabetes and just wants to plan meals and track carbs and movement.
 
@@ -9,7 +9,7 @@ It's the sibling of [Daily Checklist Hub + Progress Pond](https://github.com/spa
 ### 🌱 Today
 The day's planned meals, grouped by 🌅 Breakfast · ☀️ Lunch · 🌙 Dinner · 🍓 Snack.
 * Tick what you ate, tap the grams to adjust a portion, or **+ Add** an unplanned extra (from your library or as a quick one-off).
-* Two frog bars: **carbs eaten** against your daily target (a dark tick marks what you planned) and **movement minutes** against your goal.
+* Two turtle bars: **carbs eaten** against your daily target (a dark tick marks what you planned) and **movement minutes** against your goal.
 * **Exercise:** log activity, minutes and intensity (🌿 light · 🌼 moderate · 🔥 vigorous).
 * ‹ › and the date picker let you catch up on earlier days.
 
@@ -46,7 +46,7 @@ If this is hosted on the same site as the Daily Hub (e.g. both on `spaceegrace.g
 
 * `index.html`: the page
 * `meals.js`: everything the app does
-* `meals.css`: the green Meal Pond theme, on top of `styles.css` (the shared frog-pond base theme)
+* `meals.css`: the green Meal Pond theme, on top of `styles.css` (the shared pond base theme)
 * `vendor/chart.umd.min.js`: [Chart.js](https://www.chartjs.org/) 4.5.1 (MIT, license included)
 * `manifest.json`, `service-worker.js`, `frogicon.png`: installable app with offline support
 
@@ -60,6 +60,6 @@ Opening `index.html` directly also works. The service worker (offline support) o
 
 ---
 
-> Meal Pond is a planning and logging tool, not medical or nutrition advice. 🐸
+> Meal Pond is a planning and logging tool, not medical or nutrition advice. 🐢
 
-MIT License. Created by Grace Amos 🐸✨
+MIT License. Created by Grace Amos 🐢✨

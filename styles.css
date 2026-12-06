@@ -1,4 +1,4 @@
-/* Daily Checklist Hub + Progress Pond: kawaii pink frog-pond theme 🐸🌸 */
+/* Daily Checklist Hub + Progress Pond: kawaii pink frog-pond theme 🐢🌸 */
 :root {
   --bg: #fff0f6;
   --dot: #ffd6e7;
@@ -53,7 +53,7 @@ body {
 .app { width: 100%; max-width: var(--max-width); position: relative; z-index: 1; }
 h1, h2, h3, h4 { margin: 0; }
 h1 { font-size: 1.6rem; font-weight: 800; color: var(--accent-text); letter-spacing: -.01em; }
-h1::before { content: "🐸 "; }
+h1::before { content: "🐢 "; }
 h1::after { content: " 🌸"; }
 h2 { font-size: 1.15rem; font-weight: 800; }
 h3 { font-size: 1.02rem; font-weight: 800; }
@@ -64,7 +64,7 @@ h4 { font-size: .8rem; color: var(--muted); margin: 12px 0 4px; text-transform: 
 .muted { color: var(--muted); }
 .small { font-size: .85rem; }
 .empty { color: var(--muted); text-align: center; padding: 22px 0; margin: 0; }
-.empty::before { content: "🐸"; display: block; font-size: 2rem; margin-bottom: 4px; }
+.empty::before { content: "🐢"; display: block; font-size: 2rem; margin-bottom: 4px; }
 
 /* Header & tabs */
 .app-header { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 16px; }
@@ -133,7 +133,7 @@ label.switch span::after { content: " 🌙"; }
 }
 .dark-mode #progressBarFill, .dark-mode .progress-fill { background: repeating-linear-gradient(-45deg, #ff8cc0 0 10px, #ffa8d0 10px 20px); }
 #progressBarFill::after {
-  content: "🐸"; position: absolute; right: -14px; top: 50%; transform: translateY(-55%);
+  content: "🐢"; position: absolute; right: -14px; top: 50%; transform: translateY(-55%);
   font-size: 1.5rem; line-height: 1; filter: drop-shadow(0 2px 0 rgba(0,0,0,.1));
 }
 .progress-card { padding-right: 30px; }
@@ -159,16 +159,16 @@ section[aria-label="Evening Review"] .category-head h3::before { content: "🌙 
 .task-text { flex: 1; cursor: text; overflow-wrap: anywhere; font-weight: 600; }
 .task-item.completed { background: var(--leaf-soft); }
 .task-item.completed .task-text { text-decoration: line-through; text-decoration-color: var(--leaf); color: var(--muted); }
-.task-item.completed .task-text::after { content: " 🐸"; display: inline-block; text-decoration: none; }
+.task-item.completed .task-text::after { content: " 🐢"; display: inline-block; text-decoration: none; }
 .task-meta { color: var(--muted); font-size: .8rem; }
 .task-actions { display: flex; gap: 6px; }
 .completed-section { margin: 6px 0; }
 .completed-section summary { cursor: pointer; font-weight: 800; font-size: .9rem; color: var(--leaf); padding: 4px 0; }
-.completed-section summary::after { content: " 🐸"; }
+.completed-section summary::after { content: " 🐢"; }
 .add-task-row { margin-top: 10px; }
 
 /* Today's Pond Averages: collapsible sections like "Completed" */
-#pondAvgTitle::before { content: "🐸 "; }
+#pondAvgTitle::before { content: "🐢 "; }
 #pondAvgTitle::after { content: " 🪷"; }
 .avg-section { border-radius: 14px; background: var(--soft); margin: 6px 0; border: 2px solid transparent; }
 .avg-section[open] { border-color: var(--border); }
@@ -207,7 +207,7 @@ section[aria-label="Evening Review"] .category-head h3::before { content: "🌙 
 #eveningTitle::before { content: "🌙 "; }
 #eveningTitle::after { content: " ✨"; }
 #brainDumpTitle::before { content: "🍃 "; }
-#brainNotesTitle::before { content: "🐸 "; }
+#brainNotesTitle::before { content: "🐢 "; }
 .textarea {
   width: 100%; resize: vertical; line-height: 28px; padding: 8px 14px;
   background-color: var(--soft);
@@ -253,7 +253,7 @@ section[aria-label="Evening Review"] .category-head h3::before { content: "🌙 
 .timeline li > span:last-child { overflow-wrap: anywhere; }
 .tag { font-size: .72rem; font-weight: 900; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
 .tag-completed { color: var(--leaf); }
-.tag-completed::before { content: "🐸 "; }
+.tag-completed::before { content: "🐢 "; }
 .tag-added { color: var(--accent-text); }
 .tag-added::before { content: "🌱 "; }
 .tag-deleted { color: var(--danger); }
