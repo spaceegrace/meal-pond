@@ -73,7 +73,7 @@
   function defaults() {
     return {
       version: 1,
-      settings: { carbTarget: 200, moveGoal: 30, weekStart: 1, split: { Breakfast: 25, Lunch: 30, Dinner: 30, Snack: 15 }, darkMode: null },
+      settings: { carbTarget: 200, moveGoal: 30, weekStart: 1, split: { Breakfast: 25, Lunch: 30, Dinner: 30, Snack: 15 }, planSlots: ['Dinner'], darkMode: null },
       // Fixed ids, so two fresh devices' starter meals line up when they sync.
       library: STARTERS.map(([emoji, name, slot, carbs, ing], i) => ({
         id: 'starter-' + (i + 1), emoji, name, slot, carbs, ingredients: ing ? ing.split('\n') : [], notes: ''
@@ -141,6 +141,24 @@
       logged: day.items.some(i => i.eaten) || day.exercise.length > 0
     };
   };
+
+  // Which meals the Plan tab plans (Settings → Meals to plan). Today still logs every meal.
+  const planSlots = () => {
+    const chosen = SLOTS.filter(s => (state.settings.planSlots || []).includes(s));
+    return chosen.length ? chosen : ['Dinner'];
+  };
+  // Carbs a day's plan aims for: the planned meals' share of the daily target.
+  const planTarget = () => {
+    const split = state.settings.split, total = sum(SLOTS.map(s => +split[s] || 0)) || 100;
+    return round(state.settings.carbTarget * sum(planSlots().map(s => +split[s] || 0)) / total);
+  };
+  // "dinner" / "dinners" when only one meal is planned, else "meal" / "meals".
+  const planWord = plural => {
+    const ps = planSlots();
+    const w = ps.length === 1 ? ps[0].toLowerCase() : 'meal';
+    return plural ? w + 's' : w;
+  };
+  const plannedCarbs = k => sum(peekDay(k).items.filter(i => i.planned && planSlots().includes(i.slot)).map(i => i.carbs));
 
   // ---------- UI state ----------
   let currentDay = todayKey();
@@ -416,7 +434,7 @@
       if (k < t) return; // don't rewrite the past
       const day = getDay(k);
       const yesterday = peekDay(addDays(k, -1)).items.map(i => i.mealId);
-      SLOTS.forEach(slot => {
+      planSlots().forEach(slot => {
         if (day.items.some(i => i.slot === slot)) return;
         const share = state.settings.carbTarget * (+split[slot] || 0) / total;
         if (!share) return;
@@ -436,23 +454,25 @@
       });
     });
     refresh();
-    if (added) toast(`🎲 Planned ${added} meal${added === 1 ? '' : 's'}`);
-    else toast(weekDays(planWeek)[6] < t ? 'That week is already over.' : 'Every slot already has something planned. 🌿');
+    if (added) toast(`🎲 Planned ${added} ${planWord(added !== 1)}`);
+    else toast(weekDays(planWeek)[6] < t ? 'That week is already over.' : `Every day already has a ${planWord(false)} planned. 🌿`);
     if (skippedSlots.size) toast(`Add some ${[...skippedSlots].join(' / ')} meals to your library to plan those too.`);
   }
 
   function renderPlan() {
-    const t = todayKey(), target = state.settings.carbTarget, days = weekDays(planWeek);
+    const t = todayKey(), target = planTarget(), days = weekDays(planWeek), slots = planSlots();
     const end = days[6];
     $('#weekTitle').textContent = planWeek === weekStartOf(t) ? 'This week' : `${shortDate(planWeek)} – ${shortDate(end)}`;
     $('#weekNow').hidden = planWeek === weekStartOf(t);
+    $('#autoPlanBtn').textContent = '🎲 Fill empty ' + (slots.length === 1 ? planWord(true) : 'slots');
 
     const stats = days.map(dayStats);
-    const filled = sum(days.map(k => SLOTS.filter(s => peekDay(k).items.some(i => i.slot === s && i.planned)).length));
-    const plannedDays = stats.filter(s => s.planned);
+    const filled = sum(days.map(k => slots.filter(s => peekDay(k).items.some(i => i.slot === s && i.planned)).length));
+    const planned = days.map(plannedCarbs);
+    const plannedDays = planned.filter(Boolean);
     $('#weekStats').innerHTML = [
-      [filled + '/28', 'slots planned'],
-      [plannedDays.length ? round(sum(plannedDays.map(s => s.planned)) / plannedDays.length) + ' g' : '–', 'planned / day'],
+      [`${filled}/${7 * slots.length}`, planWord(true) + ' planned'],
+      [plannedDays.length ? round(sum(plannedDays) / plannedDays.length) + ' g' : '–', 'planned / day'],
       [round(sum(stats.map(s => s.eaten))) + ' g', 'eaten so far'],
       [sum(stats.map(s => s.move)) + ' min', 'movement']
     ].map(([v, l]) => `<div class="stat-tile"><strong>${v}</strong><span>${l}</span></div>`).join('');
@@ -463,14 +483,14 @@
       : '<option value="">No saved plans yet</option>';
 
     $('#weekGrid').innerHTML = days.map((k, idx) => {
-      const day = peekDay(k), st = stats[idx];
-      const cls = !st.planned ? 'low' : st.planned < target * 0.85 ? 'low' : st.planned > target * 1.15 ? 'high' : '';
+      const day = peekDay(k), p = planned[idx];
+      const cls = !p ? 'low' : p < target * 0.85 ? 'low' : p > target * 1.15 ? 'high' : '';
       return `<section class="card day-card ${k === t ? 'is-today' : ''}" data-day="${k}">
         <div class="card-head">
           <h3>${DAY_NAMES[parseKey(k).getDay()]} <small>${shortDate(k)}</small></h3>
-          <span class="day-total ${cls}" title="Planned carbs vs your ${target} g target">${round(st.planned)} / ${target} g</span>
+          <span class="day-total ${cls}" title="Planned carbs vs the ${target} g ${planWord(false)} share of your daily target">${round(p)} / ${target} g</span>
         </div>
-        ${SLOTS.map(slot => {
+        ${slots.map(slot => {
           const items = day.items.filter(i => i.slot === slot && i.planned);
           return `<div class="plan-slot"><h4><span>${SLOT_EMOJI[slot]} ${slot}</span></h4>
             ${items.map(i => `<div class="plan-chip ${i.eaten ? 'eaten' : ''}" data-id="${i.id}">
@@ -700,6 +720,7 @@
   // ================= SETTINGS =================
   function initSettings() {
     $('#splitInputs').innerHTML = SLOTS.map(s => `<label>${SLOT_EMOJI[s]} ${s} <input class="input" type="number" min="0" max="100" step="5" data-split="${s}" /></label>`).join('');
+    $('#planSlotInputs').innerHTML = SLOTS.map(s => `<label class="check-label"><input type="checkbox" data-plan-slot="${s}" /> ${SLOT_EMOJI[s]} ${s}</label>`).join('');
     $('#goalsForm').addEventListener('submit', e => {
       e.preventDefault();
       const st = state.settings;
@@ -708,6 +729,8 @@
       const ws = parseInt($('#goalWeekStart').value, 10);
       if (ws !== st.weekStart) { st.weekStart = ws; planWeek = weekStartOf(todayKey()); groceryWeek = planWeek; }
       document.querySelectorAll('[data-split]').forEach(i => { st.split[i.dataset.split] = Math.max(0, parseFloat(i.value) || 0); });
+      const chosen = SLOTS.filter(s => $(`[data-plan-slot="${s}"]`).checked);
+      st.planSlots = chosen.length ? chosen : ['Dinner'];
       const total = sum(SLOTS.map(s => st.split[s]));
       refresh();
       $('#goalsStatus').textContent = total === 100 ? 'Saved ✓' : `Saved ✓ (split adds to ${total}%, it'll be scaled to 100%)`;
@@ -740,6 +763,7 @@
     const st = state.settings;
     $('#goalCarbs').value = st.carbTarget; $('#goalMove').value = st.moveGoal; $('#goalWeekStart').value = st.weekStart;
     document.querySelectorAll('[data-split]').forEach(i => { i.value = st.split[i.dataset.split]; });
+    document.querySelectorAll('[data-plan-slot]').forEach(i => { i.checked = planSlots().includes(i.dataset.planSlot); });
   }
 
   // ---------- boot ----------

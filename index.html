@@ -12,7 +12,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&display=swap">
   <link rel="stylesheet" href="styles.css?v=28">
-  <link rel="stylesheet" href="meals.css?v=3">
+  <link rel="stylesheet" href="meals.css?v=4">
 </head>
 <body>
   <div class="app">
@@ -111,7 +111,7 @@
           <button id="saveTemplateBtn" class="btn ghost" type="button">💾 Save week as plan</button>
           <button id="clearWeekBtn" class="btn danger" type="button">Clear week</button>
         </div>
-        <p class="muted small">🎲 picks meals from your library for each empty slot, aiming for your daily carb target and avoiding repeats.</p>
+        <p class="muted small">🎲 picks from your library for each empty day, aiming for that meal's share of your daily carb target and avoiding repeats. Choose which meals to plan in Settings.</p>
       </div>
       <div id="weekGrid" class="week-grid"></div>
     </section>
@@ -208,8 +208,12 @@
             <select id="goalWeekStart" class="input"><option value="1">Monday</option><option value="0">Sunday</option></select>
           </label>
         </div>
-        <h4>Carb split for 🎲 auto-planning (%)</h4>
+        <h4>Meals to plan</h4>
+        <div id="planSlotInputs" class="plan-slot-inputs"></div>
+        <p class="muted small">The Plan tab, 🎲 and the grocery list use only these. Today still lets you log every meal.</p>
+        <h4>Carb split by meal (%)</h4>
         <div id="splitInputs" class="settings-grid"></div>
+        <p class="muted small">Each planned meal aims for its share of your daily carb target (e.g. Dinner 30% of 200 g = 60 g).</p>
         <div class="button-row"><button class="btn" type="submit">Save goals</button></div>
       </form>
       <section id="cloudCard" class="card" aria-labelledby="cloudTitle">
@@ -282,7 +286,7 @@
   </dialog>
 
   <script src="vendor/chart.umd.min.js"></script>
-  <script src="meals.js?v=5"></script>
+  <script src="meals.js?v=6"></script>
   <script src="cloud-config.js?v=2"></script>
   <script src="cloud.js?v=2"></script>
   <script>

@@ -12,8 +12,8 @@ The day's planned meals, grouped by 🌅 Breakfast · ☀️ Lunch · 🌙 Dinne
 * ‹ › and the date picker let you catch up on earlier days.
 
 ### 📅 Plan
-A week of day cards. Add meals to each slot and see planned carbs against your target for each day.
-* **🎲 Fill empty slots** picks meals from your library for every empty slot from today onwards, aiming for each meal's share of your carb target and avoiding repeats.
+A week of day cards for the meals you plan. **Dinner only** to start; choose others in **Settings → Meals to plan**. Each day shows its planned carbs against those meals' share of your daily target (e.g. Dinner 30% of 200 g = 60 g). Today still lets you log every meal.
+* **🎲 Fill empty dinners** (or *slots*, when you plan more than one meal) picks from your library for every empty day from today onwards, aiming for that carb share and avoiding repeats.
 * **📋 Copy last week**, **💾 Save week as plan** (e.g. "Busy week", "Training week") and **Use plan** to reuse a saved week.
 * **Clear week** removes planned meals. Meals already ticked as eaten always stay.
 
@@ -30,7 +30,7 @@ A 7, 30 or 90-day graph of carbs eaten, carbs planned, your target and movement 
 * your most-eaten meals
 
 ### ⚙️ Settings
-Daily carb target, movement goal, which day the week starts, the carb split per meal used by 🎲, ☁️ cloud sync, and backup / restore / erase.
+Daily carb target, movement goal, which day the week starts, **meals to plan** (Dinner only by default), the carb split per meal, ☁️ cloud sync, and backup / restore / erase.
 
 🌙 **Dark mode** works everywhere, including the graph.
 
