@@ -48,7 +48,8 @@ If this is hosted on the same site as the Daily Hub (e.g. both on `spaceegrace.g
 * `meals.js`: everything the app does
 * `meals.css`: the green Meal Pond theme, on top of `styles.css` (the shared pond base theme)
 * `vendor/chart.umd.min.js`: [Chart.js](https://www.chartjs.org/) 4.5.1 (MIT, license included)
-* `manifest.json`, `service-worker.js`, `frogicon.png`: installable app with offline support
+* `manifest.json`, `service-worker.js`, `turtleicon.png`: installable app with offline support
+* `tools/make_turtle_icon.py`: redraws `turtleicon.png` (`python3 tools/make_turtle_icon.py turtleicon.png`, needs Pillow)
 
 ## 📦 Running it
 

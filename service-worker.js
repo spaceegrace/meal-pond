@@ -1,7 +1,7 @@
 // Meal Pond: network-first so updates show right away; the cache is the offline fallback.
 // Only touches caches named "meal-pond-*" so the Daily Hub's cache is left alone.
 const CACHE_PREFIX = "meal-pond-";
-const CACHE_NAME = CACHE_PREFIX + "v2";
+const CACHE_NAME = CACHE_PREFIX + "v3";
 
 const FILES_TO_CACHE = [
   "./",
@@ -10,7 +10,7 @@ const FILES_TO_CACHE = [
   "./meals.js",
   "./manifest.json",
   "./styles.css",
-  "./frogicon.png",
+  "./turtleicon.png",
   "./vendor/chart.umd.min.js"
 ];
 

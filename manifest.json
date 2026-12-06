@@ -7,6 +7,6 @@
   "background_color": "#effaf1",
   "theme_color": "#2f8f4e",
   "icons": [
-    { "src": "frogicon.png", "sizes": "1024x1024", "type": "image/png", "purpose": "any" }
+    { "src": "turtleicon.png", "sizes": "1024x1024", "type": "image/png", "purpose": "any" }
   ]
 }
