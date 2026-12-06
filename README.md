@@ -6,7 +6,7 @@ A cozy, turtle-themed app for planning meals and keeping an eye on carbs and exe
 
 ### 🌱 Today
 The day's planned meals, grouped by 🌅 Breakfast · ☀️ Lunch · 🌙 Dinner · 🍓 Snack.
-* Tick what you ate, tap the grams to adjust a portion, or **+ Add** an unplanned extra (from your library or as a quick one-off).
+* Tick what you ate, tap the grams to adjust a portion, or **+ Add** anything else you ate (from your library or as a quick one-off).
 * Two turtle bars: **carbs eaten** against your daily target (a dark tick marks what you planned) and **movement minutes** against your goal.
 * **Exercise:** log activity, minutes and intensity (🌿 light · 🌼 moderate · 🔥 vigorous).
 * ‹ › and the date picker let you catch up on earlier days.
@@ -25,8 +25,8 @@ The week's shopping list, built from the ingredients of every planned meal (×3 
 
 ### 📈 Trends
 A 7, 30 or 90-day graph of carbs eaten, carbs planned, your target and movement minutes, plus:
-* average carbs and movement per day, days you hit your movement goal, and how much of your plan you followed
-* gentle insights: carbs on active vs lighter days, which meal most often goes off-plan, when unplanned extras happen, your most active weekday, your favourite movement
+* average carbs and movement per day, days you hit your movement goal, and how many days you logged
+* gentle insights: carbs on active vs lighter days, your most active weekday, your favourite movement
 * your most-eaten meals
 
 ### ⚙️ Settings

@@ -69,7 +69,6 @@ h1::after { content: " 🥗"; }
   background: var(--soft); border: 2px solid transparent;
 }
 .item-list li.eaten { background: var(--accent-soft); }
-.item-list li.extra .item-name::after { content: " · extra"; color: var(--muted); font-weight: 700; font-size: .8rem; }
 .item-list input[type="checkbox"] { width: 20px; height: 20px; accent-color: var(--accent); cursor: pointer; flex-shrink: 0; }
 .item-name { flex: 1; font-weight: 700; overflow-wrap: anywhere; }
 .item-meta { color: var(--muted); font-size: .82rem; font-weight: 700; }

@@ -259,7 +259,7 @@
       return `<div class="slot">
         <div class="slot-head"><h3>${SLOT_EMOJI[slot]} ${slot}</h3><span class="slot-total">${items.length ? round(eaten) + ' g eaten' : ''}</span></div>
         <ul class="item-list">${items.map(i => `
-          <li class="${i.eaten ? 'eaten' : ''} ${i.planned ? '' : 'extra'}" data-id="${i.id}">
+          <li class="${i.eaten ? 'eaten' : ''}" data-id="${i.id}">
             <input type="checkbox" ${i.eaten ? 'checked' : ''} aria-label="Ate ${esc(i.name)}" data-act="eat">
             <span class="meal-emoji">${esc(i.emoji || '🍽️')}</span>
             <span class="item-name">${esc(i.name)}</span>
@@ -287,7 +287,7 @@
     if (act === 'del-ex') { day.exercise = day.exercise.filter(x => x.id !== id); return refresh(); }
     const item = day.items.find(x => x.id === id);
     if (!item) return;
-    if (act === 'eat') { item.eaten = btn.checked; if (!item.planned && !item.eaten) day.items = day.items.filter(x => x !== item); return refresh(); }
+    if (act === 'eat') { item.eaten = btn.checked; return refresh(); }
     if (act === 'del') { day.items = day.items.filter(x => x !== item); return refresh(); }
     if (act === 'carbs') {
       const input = document.createElement('input');
@@ -627,16 +627,12 @@
     const ate = stats.filter(s => s.eaten > 0);
     const avgCarbs = ate.length ? round(sum(ate.map(s => s.eaten)) / ate.length) : null;
     const activeDays = stats.filter(s => s.move >= goal).length;
-    const plannedItems = keys.flatMap(k => peekDay(k).items.filter(i => i.planned));
-    // Only days that are over (plus anything already eaten today) count toward "plan followed".
-    const pastPlanned = keys.flatMap(k => peekDay(k).items.filter(i => i.planned && (k < t || i.eaten)));
-    const follow = pastPlanned.length ? round(pastPlanned.filter(i => i.eaten).length / pastPlanned.length * 100) : null;
 
     $('#trendStats').innerHTML = [
       [avgCarbs != null ? avgCarbs + ' g' : '–', 'carbs / day'],
       [round(sum(stats.map(s => s.move)) / trendRange) + ' min', 'movement / day'],
       [`${activeDays}/${trendRange}`, 'goal days'],
-      [follow != null ? follow + '%' : '–', 'plan followed']
+      [`${logged.length}/${trendRange}`, 'days logged']
     ].map(([v, l]) => `<div class="stat-tile"><strong>${v}</strong><span>${l}</span></div>`).join('');
 
     // Chart
@@ -682,17 +678,6 @@
       const a = round(sum(active.map(s => s.eaten)) / active.length), r = round(sum(rest.map(s => s.eaten)) / rest.length);
       tips.push(`🏃 On days you met your movement goal you ate ${a} g of carbs on average, vs ${r} g on lighter days.`);
     }
-    if (plannedItems.length >= 5) {
-      const pastKeys = keys.filter(k => k < t);
-      const missed = {};
-      pastKeys.forEach(k => peekDay(k).items.forEach(i => { if (i.planned && !i.eaten) missed[i.slot] = (missed[i.slot] || 0) + 1; }));
-      const top = Object.entries(missed).sort((a, b) => b[1] - a[1])[0];
-      if (top && top[1] >= 2) tips.push(`${SLOT_EMOJI[top[0]]} ${top[0]} is the meal that most often doesn't go to plan (${top[1]} times). Maybe plan something quicker there?`);
-    }
-    const extras = {};
-    keys.forEach(k => peekDay(k).items.forEach(i => { if (!i.planned && i.eaten) extras[i.slot] = (extras[i.slot] || 0) + 1; }));
-    const topExtra = Object.entries(extras).sort((a, b) => b[1] - a[1])[0];
-    if (topExtra && topExtra[1] >= 3) tips.push(`🍓 Most unplanned extras happen at ${topExtra[0]} time (${topExtra[1]}). Planning one in could make the day easier.`);
     const byDow = Array(7).fill(0), dowCount = Array(7).fill(0);
     keys.forEach((k, i) => { const d = parseKey(k).getDay(); byDow[d] += stats[i].move; dowCount[d]++; });
     if (trendRange >= 14 && sum(byDow)) {
