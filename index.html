@@ -1,0 +1,253 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover" />
+  <title>Meal Pond</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🥗</text></svg>">
+  <link rel="apple-touch-icon" href="frogicon.png">
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#2f8f4e">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&display=swap">
+  <link rel="stylesheet" href="styles.css?v=26">
+  <link rel="stylesheet" href="meals.css?v=1">
+</head>
+<body>
+  <div class="app">
+    <div id="motivationBar" class="motivation-bar" role="status">
+      <span id="motivationText"></span>
+      <button id="bannerClose" class="btn-close-banner" type="button" aria-label="Dismiss quote">&times;</button>
+    </div>
+
+    <header class="app-header">
+      <div>
+        <h1>Meal Pond</h1>
+        <div class="muted" id="todayLabel">Plan your plates, log your hops.</div>
+      </div>
+      <div class="header-actions">
+        <label class="switch">
+          <input id="darkModeToggle" type="checkbox" />
+          <span>Dark mode</span>
+        </label>
+      </div>
+    </header>
+
+    <nav class="tabs" role="tablist" aria-label="Views">
+      <button class="tab" role="tab" id="tab-today" aria-controls="panel-today" aria-selected="true" data-tab="today" data-icon="🌱">Today</button>
+      <button class="tab" role="tab" id="tab-plan" aria-controls="panel-plan" aria-selected="false" data-tab="plan" data-icon="📅" tabindex="-1">Plan</button>
+      <button class="tab" role="tab" id="tab-meals" aria-controls="panel-meals" aria-selected="false" data-tab="meals" data-icon="🥗" tabindex="-1">Meals</button>
+      <button class="tab" role="tab" id="tab-grocery" aria-controls="panel-grocery" aria-selected="false" data-tab="grocery" data-icon="🛒" tabindex="-1">Groceries</button>
+      <button class="tab" role="tab" id="tab-trends" aria-controls="panel-trends" aria-selected="false" data-tab="trends" data-icon="📈" tabindex="-1">Trends</button>
+      <button class="tab" role="tab" id="tab-settings" aria-controls="panel-settings" aria-selected="false" data-tab="settings" data-icon="⚙️" tabindex="-1">Settings</button>
+    </nav>
+
+    <!-- ===== Today ===== -->
+    <section id="panel-today" class="panel" role="tabpanel" aria-labelledby="tab-today">
+      <div class="card">
+        <div class="card-head">
+          <h2 id="dayTitle">Today</h2>
+          <div class="time-control-row">
+            <button id="dayPrev" class="btn ghost small" type="button" aria-label="Previous day">‹</button>
+            <input type="date" id="dayInput" class="input" aria-label="Day to log" />
+            <button id="dayNext" class="btn ghost small" type="button" aria-label="Next day">›</button>
+            <button id="dayNow" class="btn small" type="button">Today</button>
+          </div>
+        </div>
+        <div class="meter">
+          <div class="progress-head"><strong>🥣 Carbs</strong><span id="carbLabel">0 g</span></div>
+          <div class="progress-bar"><div id="carbFill" class="progress-fill"></div><div id="carbPlanMark" class="plan-mark" hidden></div></div>
+          <p id="carbNote" class="muted small"></p>
+        </div>
+        <div class="meter">
+          <div class="progress-head"><strong>🏃 Movement</strong><span id="moveLabel">0 min</span></div>
+          <div class="progress-bar"><div id="moveFill" class="progress-fill move"></div></div>
+        </div>
+      </div>
+
+      <section class="card" aria-labelledby="todayMealsTitle">
+        <div class="card-head">
+          <h2 id="todayMealsTitle">🍽️ Meals</h2>
+          <span class="muted small">Tick what you ate. Tap the grams to adjust a portion.</span>
+        </div>
+        <div id="todayMeals"></div>
+      </section>
+
+      <section class="card" aria-labelledby="exerciseTitle">
+        <div class="card-head"><h2 id="exerciseTitle">🏃 Exercise</h2></div>
+        <form id="exerciseForm" class="form-inline" autocomplete="off">
+          <select id="exType" class="input" aria-label="Activity"></select>
+          <input id="exMinutes" class="input" type="number" min="1" max="600" step="1" placeholder="Minutes" aria-label="Minutes" required />
+          <select id="exIntensity" class="input" aria-label="Intensity">
+            <option value="light">🌿 Light</option>
+            <option value="moderate" selected>🌼 Moderate</option>
+            <option value="vigorous">🔥 Vigorous</option>
+          </select>
+          <button type="submit" class="btn">Add</button>
+        </form>
+        <ul id="exerciseList" class="item-list"></ul>
+      </section>
+    </section>
+
+    <!-- ===== Plan ===== -->
+    <section id="panel-plan" class="panel" role="tabpanel" aria-labelledby="tab-plan" hidden>
+      <div class="card">
+        <div class="card-head">
+          <h2 id="weekTitle">This week</h2>
+          <div class="time-control-row">
+            <button id="weekPrev" class="btn ghost small" type="button" aria-label="Previous week">‹</button>
+            <button id="weekNow" class="btn small" type="button">This week</button>
+            <button id="weekNext" class="btn ghost small" type="button" aria-label="Next week">›</button>
+          </div>
+        </div>
+        <div id="weekStats" class="stat-tiles"></div>
+        <div class="button-row">
+          <button id="autoPlanBtn" class="btn" type="button">🎲 Fill empty slots</button>
+          <button id="copyWeekBtn" class="btn ghost" type="button">📋 Copy last week</button>
+          <select id="templateSelect" class="input" aria-label="Saved weekly plans"></select>
+          <button id="applyTemplateBtn" class="btn ghost" type="button">Use plan</button>
+          <button id="saveTemplateBtn" class="btn ghost" type="button">💾 Save week as plan</button>
+          <button id="clearWeekBtn" class="btn danger" type="button">Clear week</button>
+        </div>
+        <p class="muted small">🎲 picks meals from your library for each empty slot, aiming for your daily carb target and avoiding repeats.</p>
+      </div>
+      <div id="weekGrid" class="week-grid"></div>
+    </section>
+
+    <!-- ===== Meals library ===== -->
+    <section id="panel-meals" class="panel" role="tabpanel" aria-labelledby="tab-meals" hidden>
+      <form id="mealForm" class="card" autocomplete="off">
+        <div class="card-head">
+          <h2 id="mealFormTitle">➕ Add a meal</h2>
+          <button id="mealFormCancel" class="btn ghost small" type="button" hidden>Cancel</button>
+        </div>
+        <input type="hidden" id="mealId" />
+        <div class="settings-grid">
+          <label>Emoji <input id="mealEmoji" class="input" maxlength="4" placeholder="🥣" /></label>
+          <label>Name <input id="mealName" class="input" required placeholder="Overnight oats" /></label>
+          <label>Usually for <select id="mealSlot" class="input"></select></label>
+          <label>Carbs (g) <input id="mealCarbs" class="input" type="number" min="0" max="500" step="1" required /></label>
+          <label class="full">Ingredients, one per line (for the grocery list)
+            <textarea id="mealIngredients" class="input textarea" rows="4" placeholder="Rolled oats&#10;Greek yogurt&#10;Blueberries"></textarea>
+          </label>
+          <label class="full">Notes <input id="mealNotes" class="input" placeholder="Prep the night before" /></label>
+        </div>
+        <div class="button-row"><button type="submit" class="btn" id="mealSubmit">Add meal</button></div>
+      </form>
+      <section class="card" aria-labelledby="libraryTitle">
+        <div class="card-head">
+          <h2 id="libraryTitle">🥗 Your meals</h2>
+          <input id="mealSearch" class="input" type="search" placeholder="Search..." aria-label="Search meals" />
+        </div>
+        <div id="mealLibrary"></div>
+        <p class="muted small">Starter meals use rough carb estimates. Edit them to match your recipes and portions.</p>
+      </section>
+    </section>
+
+    <!-- ===== Groceries ===== -->
+    <section id="panel-grocery" class="panel" role="tabpanel" aria-labelledby="tab-grocery" hidden>
+      <div class="card">
+        <div class="card-head">
+          <h2 id="groceryTitle">🛒 Groceries</h2>
+          <div class="time-control-row">
+            <button id="gWeekPrev" class="btn ghost small" type="button" aria-label="Previous week">‹</button>
+            <button id="gWeekNow" class="btn small" type="button">This week</button>
+            <button id="gWeekNext" class="btn ghost small" type="button" aria-label="Next week">›</button>
+          </div>
+        </div>
+        <p class="muted small">Built from the ingredients of every meal planned this week. "×3" means three planned meals use it.</p>
+        <form id="groceryAddForm" class="form-inline" autocomplete="off">
+          <input id="groceryExtra" class="input grow" placeholder="Add something else..." aria-label="Extra grocery item" />
+          <button class="btn" type="submit">Add</button>
+        </form>
+        <ul id="groceryList" class="item-list grocery"></ul>
+        <div class="button-row">
+          <button id="groceryCopy" class="btn ghost" type="button">📋 Copy list</button>
+          <button id="groceryUncheck" class="btn ghost" type="button">Uncheck all</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== Trends ===== -->
+    <section id="panel-trends" class="panel" role="tabpanel" aria-labelledby="tab-trends" hidden>
+      <div class="card">
+        <div class="card-head">
+          <h2>📈 Trends</h2>
+          <div class="segmented" role="radiogroup" aria-label="Range">
+            <label><input type="radio" name="trendRange" value="7" checked><span>7 days</span></label>
+            <label><input type="radio" name="trendRange" value="30"><span>30 days</span></label>
+            <label><input type="radio" name="trendRange" value="90"><span>90 days</span></label>
+          </div>
+        </div>
+        <div id="trendStats" class="stat-tiles"></div>
+        <div class="chart-box"><canvas id="trendChart" aria-label="Carbs and exercise by day"></canvas></div>
+      </div>
+      <div class="card">
+        <h2>🌟 Gentle insights</h2>
+        <ul id="trendInsights" class="insights"></ul>
+      </div>
+      <div class="card">
+        <h2>🍽️ Favourite meals</h2>
+        <ul id="trendFavs" class="item-list"></ul>
+      </div>
+    </section>
+
+    <!-- ===== Settings ===== -->
+    <section id="panel-settings" class="panel" role="tabpanel" aria-labelledby="tab-settings" hidden>
+      <form id="goalsForm" class="card" autocomplete="off">
+        <div class="card-head">
+          <h2>🎯 Goals</h2>
+          <span id="goalsStatus" class="muted small" role="status"></span>
+        </div>
+        <div class="settings-grid">
+          <label>Daily carb target (g) <input id="goalCarbs" class="input" type="number" min="20" max="800" step="5" required /></label>
+          <label>Daily movement goal (min) <input id="goalMove" class="input" type="number" min="5" max="600" step="5" required /></label>
+          <label>Week starts on
+            <select id="goalWeekStart" class="input"><option value="1">Monday</option><option value="0">Sunday</option></select>
+          </label>
+        </div>
+        <h4>Carb split for 🎲 auto-planning (%)</h4>
+        <div id="splitInputs" class="settings-grid"></div>
+        <div class="button-row"><button class="btn" type="submit">Save goals</button></div>
+      </form>
+      <div class="card">
+        <h2>💾 Backup &amp; restore</h2>
+        <p class="muted small">Everything is saved in this browser only. Download a backup to move it to another device.</p>
+        <div class="button-row">
+          <button id="backupBtn" class="btn" type="button">Download backup</button>
+          <label class="btn ghost file-btn">Restore from file<input id="restoreInput" type="file" accept="application/json,.json" hidden /></label>
+          <button id="resetBtn" class="btn danger" type="button">Erase everything</button>
+        </div>
+      </div>
+      <p class="muted small">Meal Pond is a planning and logging tool, not medical or nutrition advice. 🐸</p>
+    </section>
+
+    <div class="toast-area" id="toastArea" aria-live="polite"></div>
+  </div>
+
+  <!-- Add-to-slot dialog -->
+  <dialog id="addDialog" class="add-dialog">
+    <form method="dialog" id="addDialogForm" autocomplete="off">
+      <h3 id="addDialogTitle">Add to Breakfast</h3>
+      <input id="addSearch" class="input" type="search" placeholder="Search your meals..." aria-label="Search meals" />
+      <ul id="addChoices" class="choice-list"></ul>
+      <h4>Or a quick one-off</h4>
+      <div class="form-inline">
+        <input id="quickName" class="input grow" placeholder="Name" aria-label="Quick item name" />
+        <input id="quickCarbs" class="input carb-input" type="number" min="0" max="500" placeholder="g carbs" aria-label="Carbs in grams" />
+        <button id="quickAdd" class="btn" type="button">Add</button>
+      </div>
+      <div class="button-row"><button class="btn ghost" value="cancel">Close</button></div>
+    </form>
+  </dialog>
+
+  <script src="vendor/chart.umd.min.js"></script>
+  <script src="meals.js?v=1"></script>
+  <script>
+    if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+      navigator.serviceWorker.register('service-worker.js').catch(() => {});
+    }
+  </script>
+</body>
+</html>
