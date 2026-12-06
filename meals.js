@@ -74,21 +74,57 @@
     return {
       version: 1,
       settings: { carbTarget: 200, moveGoal: 30, weekStart: 1, split: { Breakfast: 25, Lunch: 30, Dinner: 30, Snack: 15 }, darkMode: null },
-      library: STARTERS.map(([emoji, name, slot, carbs, ing]) => ({
-        id: uid(), emoji, name, slot, carbs, ingredients: ing ? ing.split('\n') : [], notes: ''
+      // Fixed ids, so two fresh devices' starter meals line up when they sync.
+      library: STARTERS.map(([emoji, name, slot, carbs, ing], i) => ({
+        id: 'starter-' + (i + 1), emoji, name, slot, carbs, ingredients: ing ? ing.split('\n') : [], notes: ''
       })),
       days: {},
       templates: {},
-      grocery: {},
-      lastQuote: -1
+      grocery: {}
     };
   }
-  let state;
-  try { state = JSON.parse(localStorage.getItem(KEY)); } catch (e) { state = null; }
-  if (!state || typeof state !== 'object' || !state.settings) state = defaults();
-  state = Object.assign(defaults(), state);
-  state.settings = Object.assign(defaults().settings, state.settings);
-  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) { toast('⚠️ Could not save (storage full?)'); } };
+  function normalize(s) {
+    if (!s || typeof s !== 'object' || !s.settings) return defaults();
+    s = Object.assign(defaults(), s);
+    s.settings = Object.assign(defaults().settings, s.settings);
+    delete s.lastQuote; // kept on this device only (see showQuote), so it isn't synced
+    migrateStarterIds(s);
+    return s;
+  }
+  // Early versions gave starter meals random ids. Give them their fixed "starter-N" ids
+  // (and update plans that point to them), so two devices don't end up with two copies.
+  function migrateStarterIds(s) {
+    const remap = {};
+    STARTERS.forEach(([, name], i) => {
+      const id = 'starter-' + (i + 1);
+      if (s.library.some(m => m.id === id)) return;
+      const m = s.library.find(x => x.name === name && !String(x.id).startsWith('starter-'));
+      if (m) { remap[m.id] = id; m.id = id; }
+    });
+    if (!Object.keys(remap).length) return;
+    const fix = it => { if (it && remap[it.mealId]) it.mealId = remap[it.mealId]; };
+    Object.values(s.days || {}).forEach(d => (d.items || []).forEach(fix));
+    Object.values(s.templates || {}).forEach(week => (week || []).forEach(day => (day || []).forEach(fix)));
+  }
+  function load() {
+    try { return normalize(JSON.parse(localStorage.getItem(KEY))); } catch (e) { return defaults(); }
+  }
+  let state = load();
+  const save = () => {
+    try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) { toast('⚠️ Could not save (storage full?)'); return; }
+    document.dispatchEvent(new Event('meal:saved')); // tells cloud sync something changed
+  };
+  // True once this data holds anything beyond a fresh install (used by cloud sync's first sync).
+  function hasOwnData(s) {
+    if (!s || typeof s !== 'object') return false;
+    const d = defaults();
+    const days = Object.values(s.days || {}).some(x => x && ((x.items || []).length || (x.exercise || []).length));
+    const settings = Object.assign({}, s.settings, { darkMode: null });
+    return days || Object.keys(s.templates || {}).length > 0 ||
+      Object.values(s.grocery || {}).some(g => g && (g.extras || []).length) ||
+      JSON.stringify(s.library) !== JSON.stringify(d.library) ||
+      JSON.stringify(settings) !== JSON.stringify(d.settings);
+  }
 
   const getDay = k => (state.days[k] = state.days[k] || { items: [], exercise: [] });
   const peekDay = k => state.days[k] || { items: [], exercise: [] };
@@ -122,21 +158,26 @@
     setTimeout(() => { el.classList.add('leaving'); setTimeout(() => el.remove(), 500); }, 2600);
   }
   function showQuote() {
+    const QKEY = 'MealPond_lastQuote';
     let i = Math.floor(Math.random() * QUOTES.length);
-    if (i === state.lastQuote) i = (i + 1) % QUOTES.length;
-    state.lastQuote = i; save();
+    if (String(i) === localStorage.getItem(QKEY)) i = (i + 1) % QUOTES.length;
+    localStorage.setItem(QKEY, String(i));
     $('#motivationText').textContent = QUOTES[i];
     $('#bannerClose').onclick = () => { $('#motivationBar').hidden = true; };
   }
 
   // ---------- dark mode ----------
-  function initDark() {
+  function applyDark() {
     let dark = state.settings.darkMode;
     if (dark == null) { // follow the Daily Hub's choice if it's on the same site
       try { dark = !!JSON.parse(localStorage.getItem('dailyChecklistData')).settings.darkMode; } catch (e) { dark = false; }
     }
     document.body.classList.toggle('dark-mode', dark);
-    const t = $('#darkModeToggle'); t.checked = dark;
+    $('#darkModeToggle').checked = dark;
+  }
+  function initDark() {
+    applyDark();
+    const t = $('#darkModeToggle');
     t.addEventListener('change', () => {
       state.settings.darkMode = t.checked; save();
       document.body.classList.toggle('dark-mode', t.checked);
@@ -700,13 +741,12 @@
         const data = JSON.parse(txt);
         if (!data || !data.settings || !Array.isArray(data.library) || typeof data.days !== 'object') throw new Error('bad');
         if (!confirm('Replace everything in Meal Pond on this device with this backup?')) return;
-        state = Object.assign(defaults(), data);
-        state.settings = Object.assign(defaults().settings, data.settings);
+        state = normalize(data);
         refresh(); toast('💾 Backup restored');
       }).catch(() => toast('⚠️ That file isn\'t a Meal Pond backup.')).finally(() => { e.target.value = ''; });
     });
     $('#resetBtn').onclick = () => {
-      if (!confirm('Erase all meals, plans and logs on this device? Download a backup first if you might want them.')) return;
+      if (!confirm('Erase all meals, plans and logs on this device (and in Google Drive, if cloud sync is on)? Download a backup first if you might want them.')) return;
       if (!confirm('Really erase everything? This can\'t be undone.')) return;
       state = defaults(); refresh(); toast('🌱 Fresh pond');
     };
@@ -736,6 +776,13 @@
   $('#todayMeals').addEventListener('change', e => { if (e.target.dataset.act === 'eat') itemAction(e, () => currentDay); });
   $('#exerciseList').addEventListener('click', e => itemAction(e, () => currentDay));
   renderToday();
+
+  // For cloud.js: reload after synced data arrives, show messages, check for real data.
+  window.MealPond = {
+    reload() { state = load(); applyDark(); renderTab(visibleTab()); },
+    toast,
+    hasOwnData
+  };
 
   // A new day while the app sits open: move Today along if it was showing "today".
   let lastSeen = todayKey();

@@ -27,6 +27,7 @@
         <div class="muted" id="todayLabel">Plan your plates, log your steps.</div>
       </div>
       <div class="header-actions">
+        <button id="cloudPill" class="cloud-pill" type="button" hidden></button>
         <label class="switch">
           <input id="darkModeToggle" type="checkbox" />
           <span>Dark mode</span>
@@ -211,9 +212,47 @@
         <div id="splitInputs" class="settings-grid"></div>
         <div class="button-row"><button class="btn" type="submit">Save goals</button></div>
       </form>
+      <section id="cloudCard" class="card" aria-labelledby="cloudTitle">
+        <div class="card-head">
+          <h2 id="cloudTitle">☁️ Cloud sync (Google Drive)</h2>
+          <span id="cloudLast" class="muted small"></span>
+        </div>
+        <p class="muted small">Keeps your meals, plans, groceries and exercise in a private app folder in your own Google Drive, so every device you sign in on stays up to date. The app can only see its own folder, not your other Drive files.</p>
+        <div id="cloudSetup">
+          <form id="cloudClientIdForm" class="form-inline" autocomplete="off">
+            <input id="cloudClientId" class="input grow" type="text" spellcheck="false" placeholder="Google client ID (ends in .apps.googleusercontent.com)" aria-label="Google client ID" />
+            <button class="btn ghost" type="submit">Save</button>
+          </form>
+          <p class="muted small">One-time setup: create a free client ID in Google Cloud (steps in the README), then paste it here.</p>
+        </div>
+        <button id="cloudSignIn" class="btn" type="button">Sign in with Google &amp; turn on sync</button>
+        <div id="cloudConnected" hidden>
+          <p><strong id="cloudAccount"></strong></p>
+          <div class="button-row">
+            <button id="cloudSyncNow" class="btn" type="button">Sync now</button>
+            <button id="cloudSignOut" class="btn ghost" type="button">Turn off sync</button>
+          </div>
+        </div>
+        <p id="cloudStatus" class="muted small cloud-status" role="status"></p>
+        <details class="cloud-pass">
+          <summary>🔒 Passphrase (optional)</summary>
+          <p id="cloudPassHint" class="muted small"></p>
+          <form id="cloudPassForm" class="form-inline" autocomplete="off">
+            <div id="cloudPassOn" class="form-inline grow">
+              <input id="cloudPass1" class="input grow" type="password" autocomplete="new-password" placeholder="Passphrase (8+ characters)" aria-label="Passphrase" />
+              <input id="cloudPass2" class="input grow" type="password" autocomplete="new-password" placeholder="Type it again" aria-label="Repeat passphrase" />
+              <button class="btn" type="submit">Set passphrase</button>
+            </div>
+          </form>
+          <div id="cloudPassSet" hidden>
+            <p class="small">🔒 Your Drive copy is encrypted with your passphrase.</p>
+            <button id="cloudPassRemove" class="btn ghost small" type="button">Remove passphrase</button>
+          </div>
+        </details>
+      </section>
       <div class="card">
         <h2>💾 Backup &amp; restore</h2>
-        <p class="muted small">Everything is saved in this browser only. Download a backup to move it to another device.</p>
+        <p class="muted small">Everything is saved in this browser, plus your own Google Drive if cloud sync is on. A backup file is another way to move it to a new device.</p>
         <div class="button-row">
           <button id="backupBtn" class="btn" type="button">Download backup</button>
           <label class="btn ghost file-btn">Restore from file<input id="restoreInput" type="file" accept="application/json,.json" hidden /></label>
@@ -243,7 +282,9 @@
   </dialog>
 
   <script src="vendor/chart.umd.min.js"></script>
-  <script src="meals.js?v=2"></script>
+  <script src="meals.js?v=3"></script>
+  <script src="cloud-config.js?v=1"></script>
+  <script src="cloud.js?v=1"></script>
   <script>
     if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
       navigator.serviceWorker.register('service-worker.js').catch(() => {});
