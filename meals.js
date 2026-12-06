@@ -127,6 +127,8 @@
   }
 
   const getDay = k => (state.days[k] = state.days[k] || { items: [], exercise: [] });
+  // Your carbs for an item: your own portion (set on Today) if you changed it, else the plan's.
+  const myCarbs = i => (i.portion != null ? i.portion : i.carbs);
   const peekDay = k => state.days[k] || { items: [], exercise: [] };
   const mealById = id => state.library.find(m => m.id === id);
   const weekStartOf = k => { const d = parseKey(k); const diff = (d.getDay() - state.settings.weekStart + 7) % 7; d.setDate(d.getDate() - diff); return keyOf(d); };
@@ -136,11 +138,54 @@
     const day = peekDay(k);
     return {
       planned: sum(day.items.filter(i => i.planned).map(i => i.carbs)),
-      eaten: sum(day.items.filter(i => i.eaten).map(i => i.carbs)),
+      eaten: sum(day.items.filter(i => i.eaten).map(myCarbs)),
       move: sum(day.exercise.map(e => e.minutes)),
       logged: day.items.some(i => i.eaten) || day.exercise.length > 0
     };
   };
+
+  // ---------- Shared plan (see cloud.js) ----------
+  // Shared between partners: the meal library, planned meals, saved weekly plans and groceries.
+  // Personal: what you ate (ticks), your portions, unplanned food, exercise and settings.
+  const PLAN_FIELDS = ['id', 'slot', 'mealId', 'emoji', 'name', 'carbs'];
+  function sharedPart(raw) {
+    const s = normalize(JSON.parse(JSON.stringify(raw || null)));
+    const plan = {};
+    Object.keys(s.days).forEach(k => {
+      const items = (s.days[k].items || []).filter(i => i.planned)
+        .map(i => Object.fromEntries(PLAN_FIELDS.map(f => [f, f === 'mealId' ? (i.mealId || null) : i[f]])));
+      if (items.length) plan[k] = items;
+    });
+    return { library: s.library, templates: s.templates, grocery: s.grocery, plan };
+  }
+  // Puts a shared part into saved data, keeping this person's ticks and portions.
+  function applyShared(raw, part) {
+    const s = normalize(JSON.parse(JSON.stringify(raw || null)));
+    s.library = part.library || [];
+    s.templates = part.templates || {};
+    s.grocery = part.grocery || {};
+    const plan = part.plan || {};
+    const keys = new Set([...Object.keys(plan), ...Object.keys(s.days).filter(k => (s.days[k].items || []).some(i => i.planned))]);
+    keys.forEach(k => {
+      const day = s.days[k] || (s.days[k] = { items: [], exercise: [] });
+      day.items = day.items || []; day.exercise = day.exercise || [];
+      const mine = new Map(day.items.filter(i => i.planned).map(i => [i.id, i]));
+      const planned = (plan[k] || []).map(p => {
+        const m = mine.get(p.id);
+        const it = Object.assign({}, p, { planned: true, eaten: !!(m && m.eaten) });
+        if (m && m.portion != null) it.portion = m.portion;
+        return it;
+      });
+      day.items = planned.concat(day.items.filter(i => !i.planned));
+    });
+    return s;
+  }
+  function hasOwnShared(part) {
+    if (!part) return false;
+    return Object.keys(part.plan || {}).length > 0 || Object.keys(part.templates || {}).length > 0 ||
+      Object.values(part.grocery || {}).some(g => g && (g.extras || []).length) ||
+      JSON.stringify(part.library) !== JSON.stringify(defaults().library);
+  }
 
   // Which meals the Plan tab plans (Settings → Meals to plan). Today still logs every meal.
   const planSlots = () => {
@@ -273,7 +318,7 @@
     const day = peekDay(k);
     $('#todayMeals').innerHTML = SLOTS.map(slot => {
       const items = day.items.filter(i => i.slot === slot);
-      const eaten = sum(items.filter(i => i.eaten).map(i => i.carbs));
+      const eaten = sum(items.filter(i => i.eaten).map(myCarbs));
       return `<div class="slot">
         <div class="slot-head"><h3>${SLOT_EMOJI[slot]} ${slot}</h3><span class="slot-total">${items.length ? round(eaten) + ' g eaten' : ''}</span></div>
         <ul class="item-list">${items.map(i => `
@@ -281,7 +326,7 @@
             <input type="checkbox" ${i.eaten ? 'checked' : ''} aria-label="Ate ${esc(i.name)}" data-act="eat">
             <span class="meal-emoji">${esc(i.emoji || '🍽️')}</span>
             <span class="item-name">${esc(i.name)}</span>
-            <button class="carb-btn" type="button" data-act="carbs" aria-label="Carbs for ${esc(i.name)}, tap to change">${round(i.carbs)} g</button>
+            <button class="carb-btn" type="button" data-act="carbs" data-where="today" aria-label="Carbs for ${esc(i.name)}, tap to change">${round(myCarbs(i))} g</button>
             <button class="btn-x" type="button" data-act="del" aria-label="Remove ${esc(i.name)}">×</button>
           </li>`).join('')}
         </ul>
@@ -308,15 +353,22 @@
     if (act === 'eat') { item.eaten = btn.checked; return refresh(); }
     if (act === 'del') { day.items = day.items.filter(x => x !== item); return refresh(); }
     if (act === 'carbs') {
+      // On Today, a planned meal's grams are your own portion (they stay personal in a shared plan);
+      // on the Plan tab they change the plan itself.
+      const portion = btn.dataset.where === 'today' && item.planned;
       const input = document.createElement('input');
-      input.type = 'number'; input.min = 0; input.max = 500; input.className = 'input carb-input'; input.value = round(item.carbs);
+      input.type = 'number'; input.min = 0; input.max = 500; input.className = 'input carb-input'; input.value = round(portion ? myCarbs(item) : item.carbs);
       input.setAttribute('aria-label', 'Carbs in grams');
       btn.replaceWith(input); input.focus(); input.select();
       let done = false;
       const commit = ok => {
         if (done) return; done = true;
         const v = parseFloat(input.value);
-        if (ok && v >= 0) item.carbs = v;
+        if (ok && v >= 0) {
+          if (!portion) item.carbs = v;
+          else if (v === item.carbs) delete item.portion;
+          else item.portion = v;
+        }
         refresh();
       };
       input.addEventListener('keydown', ev => { if (ev.key === 'Enter') commit(true); if (ev.key === 'Escape') commit(false); });
@@ -756,6 +808,7 @@
     $('#resetBtn').onclick = () => {
       if (!confirm('Erase all meals, plans and logs on this device (and in Google Drive, if cloud sync is on)? Download a backup first if you might want them.')) return;
       if (!confirm('Really erase everything? This can\'t be undone.')) return;
+      if (window.MealPondCloud && window.MealPondCloud.leaveShared) window.MealPondCloud.leaveShared(); // never empty a shared plan
       state = defaults(); refresh(); toast('🌱 Fresh pond');
     };
   }
@@ -790,7 +843,10 @@
   window.MealPond = {
     reload() { state = load(); applyDark(); renderTab(visibleTab()); },
     toast,
-    hasOwnData
+    hasOwnData,
+    sharedPart,
+    applyShared,
+    hasOwnShared
   };
 
   // A new day while the app sits open: move Today along if it was showing "today".

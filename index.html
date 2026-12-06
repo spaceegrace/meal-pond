@@ -254,6 +254,33 @@
           </div>
         </details>
       </section>
+      <section id="shareCard" class="card" aria-labelledby="shareTitle">
+        <div class="card-head"><h2 id="shareTitle">👫 Shared plan</h2></div>
+        <p class="muted small">Plan meals together, each from your own Google account. <strong>Shared:</strong> your meal library, planned meals, saved weekly plans and the grocery list. <strong>Personal:</strong> what you each ate, your portions, exercise and goals.</p>
+        <p id="shareNeedsSync" class="small">Turn on cloud sync above first.</p>
+        <div id="shareStart" class="button-row">
+          <button id="shareCreate" class="btn" type="button">Start a shared plan</button>
+          <button id="shareJoin" class="btn ghost" type="button">Join a shared plan</button>
+        </div>
+        <div id="shareOn" hidden>
+          <p><strong id="shareWho"></strong></p>
+          <p id="shareMembers" class="muted small"></p>
+          <form id="shareInviteForm" class="form-inline" autocomplete="off">
+            <input id="shareEmail" class="input grow" type="email" placeholder="Their Google (Gmail) address" aria-label="Email to invite" />
+            <button class="btn" type="submit">Invite</button>
+          </form>
+          <div class="button-row"><button id="shareLeave" class="btn ghost" type="button">Leave shared plan</button></div>
+        </div>
+        <p id="shareStatus" class="muted small cloud-status" role="status"></p>
+        <details id="shareKeyBox" class="cloud-pass">
+          <summary>🔑 Google Picker key (needed to join)</summary>
+          <p class="muted small">Joining uses Google's file picker, which needs an API key from your Google Cloud project (steps in the README). It's not a secret.</p>
+          <form id="shareKeyForm" class="form-inline" autocomplete="off">
+            <input id="shareKey" class="input grow" type="text" spellcheck="false" placeholder="API key (starts with AIza)" aria-label="Google Picker API key" />
+            <button class="btn ghost" type="submit">Save</button>
+          </form>
+        </details>
+      </section>
       <div class="card">
         <h2>💾 Backup &amp; restore</h2>
         <p class="muted small">Everything is saved in this browser, plus your own Google Drive if cloud sync is on. A backup file is another way to move it to a new device.</p>
@@ -286,9 +313,9 @@
   </dialog>
 
   <script src="vendor/chart.umd.min.js"></script>
-  <script src="meals.js?v=6"></script>
-  <script src="cloud-config.js?v=2"></script>
-  <script src="cloud.js?v=2"></script>
+  <script src="meals.js?v=7"></script>
+  <script src="cloud-config.js?v=3"></script>
+  <script src="cloud.js?v=3"></script>
   <script>
     if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
       navigator.serviceWorker.register('service-worker.js').catch(() => {});

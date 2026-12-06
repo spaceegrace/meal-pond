@@ -5,5 +5,9 @@
    Leave it empty to paste one in the app's Settings tab instead (that copy is
    saved on each device separately). */
 window.CLOUD_CONFIG = {
-  googleClientId: "168419761493-8e411str5695lf1d1kkq6nejnp1fs22r.apps.googleusercontent.com"
+  googleClientId: "168419761493-8e411str5695lf1d1kkq6nejnp1fs22r.apps.googleusercontent.com",
+  // For joining a shared plan: an API key from the same Google Cloud project, used by
+  // Google's file picker. Not a secret (restrict it to this site in Google Cloud).
+  // Leave it empty to paste it in Settings → Shared plan instead.
+  googleApiKey: ""
 };

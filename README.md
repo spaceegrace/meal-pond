@@ -62,6 +62,40 @@ Sign in with Google in **Settings → Cloud sync** and Meal Pond keeps a copy of
 
 To use a different Google Cloud project: enable the **Google Drive API**, set up the OAuth consent screen (add yourself as a test user and the `.../auth/drive.appdata` scope), create a **Web application** client ID with `https://spaceegrace.github.io` as an authorized JavaScript origin, then put it in `cloud-config.js` (or paste it in Settings).
 
+## 👫 Shared plan (two Google accounts)
+
+Two people can plan meals together, each signed in with their own Google account (**Settings → 👫 Shared plan**, after turning on Cloud sync).
+
+| Shared | Personal (each person's own) |
+| --- | --- |
+| meal library, planned meals, saved weekly plans, grocery list and its ticks | what you ate (ticks on Today), your portions, food added on Today, exercise, goals and settings |
+
+So when one of you ticks dinner as eaten or changes their portion on Today, the other's log doesn't change. Changing a meal's grams on the **Plan** tab changes the plan for both of you.
+
+**How to share:**
+1. One person taps **Start a shared plan**. This creates *Meal Pond shared plan.json* in their Google Drive.
+2. They type the other person's Gmail address and tap **Invite**. Google emails them a link.
+3. The other person opens Meal Pond, turns on Cloud sync, and taps **Join a shared plan**. Google's file picker opens; they pick *Meal Pond shared plan*. If their own Meal Pond already has meals or plans, it asks whether to add them to the shared plan or replace them.
+
+From then on it syncs like the rest (☁️👫 in the header). **Leave shared plan** stops it on that device and keeps your data. **Erase everything** leaves the shared plan first, so it never empties the plan for the other person. Deleting the file from Drive ends sharing for everyone.
+
+Sharing uses Google's `drive.file` permission: Meal Pond can only open files it created or that you picked for it, never the rest of your Drive. Because of that rule, joining has to go through Google's file picker.
+
+### One-time Google setup for sharing (about 5 minutes)
+
+In [console.cloud.google.com](https://console.cloud.google.com/), in the same project as the client ID:
+
+1. **Turn on the picker:** APIs & Services → Library → search **Google Picker API** → **Enable**.
+2. **Add the permission:** Google Auth Platform → **Data access** → **Add or remove scopes** → add `https://www.googleapis.com/auth/drive.file` → **Update** → **Save**.
+3. **Let the other person sign in:** Google Auth Platform → **Audience** → **Test users** → **Add users** → their Gmail → **Save**. While the app is in Testing, only test users can sign in.
+4. **Make the picker key:** APIs & Services → **Credentials** → **Create credentials** → **API key**. Then edit it:
+   * Application restrictions: **Websites**, add `https://spaceegrace.github.io/*`
+   * API restrictions: **Restrict key** → **Google Picker API**
+   * **Save**, and copy the key (it starts with `AIza`).
+5. Put the key in `cloud-config.js` (`googleApiKey`), or paste it in **Settings → 👫 Shared plan → 🔑 Google Picker key** on the device that joins. A browser key restricted to this site isn't a secret.
+
+Anyone already signed in will see Google ask once more for permission, for the new shared-file access.
+
 ## 📁 Files
 
 * `index.html`: the page

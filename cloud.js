@@ -9,6 +9,12 @@
    - Merges with the copy from your other devices item by item, so meals,
      plans and exercise logged on two devices all survive and deletions stick.
    - Optional passphrase: the file is encrypted (AES-GCM) before upload.
+   - Shared plan (optional): two Google accounts plan meals together through
+     one file in the starter's Drive ("Meal Pond shared plan.json"). Only the
+     plan is shared (meal library, planned meals, saved weekly plans and
+     groceries); what each person ate, portions, exercise and settings stay
+     personal. Uses the "drive.file" scope, which only reaches files this app
+     created or that you picked for it in Google's file picker.
    Loaded after meals.js, which provides window.MealPond.
    ========================================================= */
 (function () {
@@ -17,6 +23,10 @@
   const CLOUD_FILE = 'meal-pond-data.json';
   const APP_TAG = 'meal-pond';
   const CLOUD_SCOPE = 'https://www.googleapis.com/auth/drive.appdata';
+  const FILE_SCOPE = 'https://www.googleapis.com/auth/drive.file';
+  const SHARED_TAG = 'meal-pond-shared';
+  const SHARED_NAME = 'Meal Pond shared plan.json';
+  const SHARED_BASE = 'MealPond_sharedBase';   // the shared plan as of the last sync (for merging)
   const SYNC_KEYS = ['MealPond_V1'];
   // Named for Meal Pond, so they can't clash with other apps on the same site.
   const CLOUD_LOCAL = 'MealPond_cloudSync';    // this device's sync settings (never uploaded)
@@ -161,14 +171,15 @@
     return new Promise((resolve, reject) => {
       const client = window.google.accounts.oauth2.initTokenClient({
         client_id: clientId,
-        scope: CLOUD_SCOPE,
+        scope: CLOUD_SCOPE + ' ' + FILE_SCOPE,
         callback: resp => {
           if (!resp || resp.error || !resp.access_token) { reject(new Error(resp && resp.error_description || resp && resp.error || 'Sign-in was cancelled.')); return; }
           if (window.google.accounts.oauth2.hasGrantedAllScopes && !window.google.accounts.oauth2.hasGrantedAllScopes(resp, CLOUD_SCOPE)) {
             reject(new Error('Please allow access to the app\'s Drive folder to sync.'));
             return;
           }
-          setCloudLocal({ enabled: true, token: resp.access_token, tokenExpires: Date.now() + (Number(resp.expires_in) || 3600) * 1000, tokenClient: clientId });
+          const fileScope = !window.google.accounts.oauth2.hasGrantedAllScopes || window.google.accounts.oauth2.hasGrantedAllScopes(resp, FILE_SCOPE);
+          setCloudLocal({ enabled: true, token: resp.access_token, tokenExpires: Date.now() + (Number(resp.expires_in) || 3600) * 1000, tokenClient: clientId, fileScope });
           resolve();
         },
         error_callback: err => reject(new Error(err && err.type === 'popup_closed' ? 'Sign-in was cancelled.' : 'Google sign-in did not open (allow pop-ups for this site).'))
@@ -190,7 +201,7 @@
       e.needsAuth = true;
       throw e;
     }
-    if (!res.ok) throw new Error(`Google Drive error ${res.status}`);
+    if (!res.ok) { const e = new Error(`Google Drive error ${res.status}`); e.status = res.status; throw e; }
     return res;
   }
   async function findCloudFile() {
@@ -252,56 +263,12 @@
           if (!cloudLocal().account) await fetchAccount();
         }
         setSyncStatus('Syncing...', 'busy');
-        const c = cloudLocal();
-        const file = await findCloudFile();
-        const localAtStart = readLocalData();
-        let remote = null;
-        let remoteEncrypted = false;
-        if (file) {
-          const payload = await downloadCloudFile(file.id);
-          if (!payload || payload.app !== APP_TAG) throw new Error('The file in Drive isn\'t from Meal Pond.');
-          remoteEncrypted = !!payload.encrypted;
-          if (payload.encrypted) {
-            const pass = c.passphrase || c.decryptWith;
-            if (!pass) { setCloudLocal({ needsPassphrase: true }); setSyncStatus('Your Drive copy is locked. Enter your passphrase below.', 'warn'); return; }
-            try { remote = await decryptData(payload, pass); }
-            catch (e) {
-              // Forget the wrong one so the passphrase box shows again.
-              setCloudLocal({ needsPassphrase: true, passphrase: undefined, decryptWith: undefined });
-              setSyncStatus('That passphrase doesn\'t unlock your Drive copy. Try again below.', 'warn');
-              return;
-            }
-          } else remote = payload.data || {};
+        // The shared plan first (its changes then reach your other devices through your private copy).
+        if (cloudLocal().shared) {
+          try { await syncShared(interactive); setShareStatus('', ''); }
+          catch (e) { console.warn('Shared plan sync:', e); setShareStatus(e.message || 'Shared plan sync failed. It will try again.', 'warn'); }
         }
-        setCloudLocal({ needsPassphrase: undefined });
-
-        let base = readBase();
-        if (!base && remote) {
-          // First sync on this device while Drive already has data.
-          if (!hasAnyData(localAtStart)) {
-            base = localAtStart;   // nothing of its own here yet (just the starter meals): take the Drive copy
-          } else if (interactive && !confirm(
-            'Your Google Drive already has Meal Pond data.\n\nOK: combine it with what\'s on this device.\nCancel: replace this device\'s data with the Drive copy.')) {
-            base = localAtStart;   // treats this device as unchanged, so the Drive copy wins
-          }
-        }
-        base = base || {};
-        let merged = remote ? merge3(base, localAtStart, remote) : localAtStart;
-        // Keep anything changed on this device while we were talking to Drive.
-        const localNow = readLocalData();
-        if (!sameJSON(localNow, localAtStart)) merged = merge3(localAtStart, localNow, merged);
-
-        if (!sameJSON(merged, localNow)) {
-          applyingSync = true;
-          try { writeLocalData(merged); } finally { applyingSync = false; }
-        }
-        if (!remote || !sameJSON(merged, remote) || !!c.passphrase !== remoteEncrypted) {
-          const payload = { app: APP_TAG, syncVersion: 1, savedAt: new Date().toISOString(), device: deviceName() };
-          if (c.passphrase) Object.assign(payload, { encrypted: true }, await encryptData(merged, c.passphrase));
-          else payload.data = merged;
-          await uploadCloudFile(file && file.id, payload);
-        }
-        localStorage.setItem(CLOUD_BASE, JSON.stringify(merged));
+        await syncPrivate(interactive);
         setCloudLocal({ lastSync: new Date().toISOString(), dirty: undefined, decryptWith: undefined });
         setSyncStatus('Synced', 'ok');
       } catch (e) {
@@ -314,6 +281,208 @@
       }
     })();
     return syncing;
+  }
+
+  // Your own copy in the hidden app folder (all your data, for your own devices).
+  async function syncPrivate(interactive) {
+    const c = cloudLocal();
+    const file = await findCloudFile();
+    const localAtStart = readLocalData();
+    let remote = null;
+    let remoteEncrypted = false;
+    if (file) {
+      const payload = await downloadCloudFile(file.id);
+      if (!payload || payload.app !== APP_TAG) throw new Error('The file in Drive isn\'t from Meal Pond.');
+      remoteEncrypted = !!payload.encrypted;
+      if (payload.encrypted) {
+        const pass = c.passphrase || c.decryptWith;
+        if (!pass) { setCloudLocal({ needsPassphrase: true }); throw new Error('Your Drive copy is locked. Enter your passphrase below.'); }
+        try { remote = await decryptData(payload, pass); }
+        catch (e) {
+          // Forget the wrong one so the passphrase box shows again.
+          setCloudLocal({ needsPassphrase: true, passphrase: undefined, decryptWith: undefined });
+          throw new Error('That passphrase doesn\'t unlock your Drive copy. Try again below.');
+        }
+      } else remote = payload.data || {};
+    }
+    setCloudLocal({ needsPassphrase: undefined });
+
+    let base = readBase();
+    if (!base && remote) {
+      // First sync on this device while Drive already has data.
+      if (!hasAnyData(localAtStart)) {
+        base = localAtStart;   // nothing of its own here yet (just the starter meals): take the Drive copy
+      } else if (interactive && !confirm(
+        'Your Google Drive already has Meal Pond data.\n\nOK: combine it with what\'s on this device.\nCancel: replace this device\'s data with the Drive copy.')) {
+        base = localAtStart;   // treats this device as unchanged, so the Drive copy wins
+      }
+    }
+    base = base || {};
+    let merged = remote ? merge3(base, localAtStart, remote) : localAtStart;
+    // Keep anything changed on this device while we were talking to Drive.
+    const localNow = readLocalData();
+    if (!sameJSON(localNow, localAtStart)) merged = merge3(localAtStart, localNow, merged);
+
+    if (!sameJSON(merged, localNow)) {
+      applyingSync = true;
+      try { writeLocalData(merged); } finally { applyingSync = false; }
+    }
+    if (!remote || !sameJSON(merged, remote) || !!c.passphrase !== remoteEncrypted) {
+      const payload = { app: APP_TAG, syncVersion: 1, savedAt: new Date().toISOString(), device: deviceName() };
+      if (c.passphrase) Object.assign(payload, { encrypted: true }, await encryptData(merged, c.passphrase));
+      else payload.data = merged;
+      await uploadCloudFile(file && file.id, payload);
+    }
+    localStorage.setItem(CLOUD_BASE, JSON.stringify(merged));
+  }
+
+  /* ---------- Shared plan ---------- */
+
+  const readState = () => { try { return JSON.parse(localStorage.getItem('MealPond_V1')); } catch (e) { return null; } };
+  const readSharedBase = () => { try { return JSON.parse(localStorage.getItem(SHARED_BASE)); } catch (e) { return null; } };
+  function writeState(s) {
+    applyingSync = true;
+    try { localStorage.setItem('MealPond_V1', JSON.stringify(s)); app.reload(); } finally { applyingSync = false; }
+  }
+  async function needFileAccess(interactive) {
+    if (cloudLocal().fileScope) return;
+    if (!interactive) throw new Error('Tap Sync to let Meal Pond open the shared plan.');
+    await connectGoogle();
+    if (!cloudLocal().fileScope) throw new Error('Please allow Meal Pond to use the shared plan file when Google asks.');
+  }
+  function sharedPayload(part) {
+    return { app: SHARED_TAG, syncVersion: 1, savedAt: new Date().toISOString(), by: cloudLocal().account || '', data: part };
+  }
+
+  async function syncShared(interactive) {
+    const sh = cloudLocal().shared;
+    await needFileAccess(interactive);
+    let payload;
+    try { payload = await downloadCloudFile(sh.fileId); }
+    catch (e) {
+      if (e.status === 404 || e.status === 403) throw new Error('Meal Pond can\'t open the shared plan any more (it was deleted, or you were removed). Leave it below, then start or join one again.');
+      throw e;
+    }
+    if (!payload || payload.app !== SHARED_TAG) throw new Error('That file isn\'t a Meal Pond shared plan.');
+    const remote = payload.data || {};
+    const localAtStart = app.sharedPart(readState());
+    let base = readSharedBase();
+    if (!base) {
+      // First sync with this shared plan on this device.
+      if (!app.hasOwnShared(localAtStart)) base = localAtStart;   // nothing of your own yet: take the shared plan
+      else if (interactive && !confirm('This shared plan already has meals in it.\n\nOK: add this device\'s meals and plans to it.\nCancel: replace this device\'s meals and plans with the shared ones.')) base = localAtStart;
+      else base = {};
+    }
+    let merged = merge3(base, localAtStart, remote);
+    const localNow = app.sharedPart(readState());
+    if (!sameJSON(localNow, localAtStart)) merged = merge3(localAtStart, localNow, merged);
+    if (!sameJSON(merged, localNow)) writeState(app.applyShared(readState(), merged));
+    if (!sameJSON(merged, remote)) {
+      await driveFetch(`${DRIVE_UPLOAD}/files/${sh.fileId}?uploadType=media`, {
+        method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(sharedPayload(merged))
+      });
+    }
+    localStorage.setItem(SHARED_BASE, JSON.stringify(merged));
+  }
+
+  async function startShared() {
+    await needFileAccess(true);
+    const part = app.sharedPart(readState());
+    const boundary = 'turtle' + Math.random().toString(36).slice(2);
+    const multipart =
+      `--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n` +
+      JSON.stringify({ name: SHARED_NAME, mimeType: 'application/json', description: 'Meal Pond: a meal plan shared between two people. Open the Meal Pond app to use it.' }) +
+      `\r\n--${boundary}\r\nContent-Type: application/json\r\n\r\n${JSON.stringify(sharedPayload(part))}\r\n--${boundary}--`;
+    const res = await driveFetch(`${DRIVE_UPLOAD}/files?uploadType=multipart&fields=id`, {
+      method: 'POST', headers: { 'Content-Type': `multipart/related; boundary=${boundary}` }, body: multipart
+    });
+    const fileId = (await res.json()).id;
+    localStorage.setItem(SHARED_BASE, JSON.stringify(part));
+    setCloudLocal({ shared: { fileId, role: 'owner', owner: cloudLocal().account || '', members: [] } });
+    await refreshMembers();
+  }
+
+  async function invite(email) {
+    const sh = cloudLocal().shared;
+    await needFileAccess(true);
+    const msg = 'I\'m sharing our Meal Pond meal plan with you. Open Meal Pond (https://spaceegrace.github.io/meal-pond/), go to Settings → Shared plan → Join a shared plan, and pick this file.';
+    await driveFetch(`${DRIVE}/files/${sh.fileId}/permissions?sendNotificationEmail=true&emailMessage=${encodeURIComponent(msg)}`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ type: 'user', role: 'writer', emailAddress: email })
+    });
+    await refreshMembers();
+  }
+
+  async function refreshMembers() {
+    const sh = cloudLocal().shared; if (!sh) return;
+    try {
+      const res = await driveFetch(`${DRIVE}/files/${sh.fileId}/permissions?fields=permissions(emailAddress,displayName,role)`);
+      const people = ((await res.json()).permissions || []).map(p => p.emailAddress || p.displayName).filter(Boolean);
+      setCloudLocal({ shared: Object.assign({}, cloudLocal().shared, { members: people }) });
+    } catch (e) { /* only for display; members can't always list sharing */ }
+    renderCloudStatus();
+  }
+
+  // Google's file picker: the way to give Meal Pond access to a file someone shared with you.
+  let pickerLoading = null;
+  function loadPicker() {
+    if (window.google && window.google.picker) return Promise.resolve();
+    if (pickerLoading) return pickerLoading;
+    pickerLoading = new Promise((resolve, reject) => {
+      const s = document.createElement('script');
+      s.src = 'https://apis.google.com/js/api.js';
+      s.onload = () => window.gapi.load('picker', { callback: resolve, onerror: () => { pickerLoading = null; reject(new Error('Google\'s file picker didn\'t load.')); } });
+      s.onerror = () => { pickerLoading = null; reject(new Error('Could not reach Google. Check your connection.')); };
+      document.head.append(s);
+    });
+    return pickerLoading;
+  }
+  const pickerKey = () => ((window.CLOUD_CONFIG && window.CLOUD_CONFIG.googleApiKey) || cloudLocal().apiKey || '').trim();
+  async function pickSharedFile() {
+    if (!pickerKey()) throw new Error('Joining needs the Google Picker key first (see 🔑 below).');
+    await loadPicker();
+    const g = window.google.picker;
+    return new Promise((resolve, reject) => {
+      const view = new g.DocsView(g.ViewId.DOCS).setMimeTypes('application/json').setOwnedByMe(false);
+      if (view.setQuery) view.setQuery('Meal Pond shared plan');
+      new g.PickerBuilder()
+        .setAppId(cloudClientId().split('-')[0])   // the Google Cloud project number
+        .setOAuthToken(cloudLocal().token)
+        .setDeveloperKey(pickerKey())
+        .addView(view)
+        .setTitle('Pick "Meal Pond shared plan"')
+        .setCallback(data => {
+          const action = data[g.Response.ACTION];
+          if (action === g.Action.PICKED) resolve(data[g.Response.DOCUMENTS][0][g.Document.ID]);
+          else if (action === g.Action.CANCEL) reject(new Error('No file picked.'));
+        })
+        .build()
+        .setVisible(true);
+    });
+  }
+
+  async function joinShared() {
+    if (!tokenValid()) await connectGoogle();
+    await needFileAccess(true);
+    const fileId = await pickSharedFile();
+    const meta = await (await driveFetch(`${DRIVE}/files/${fileId}?fields=name,owners(emailAddress,displayName)`)).json();
+    const owner = (meta.owners && meta.owners[0]) || {};
+    localStorage.removeItem(SHARED_BASE);
+    setCloudLocal({ shared: { fileId, role: 'member', owner: owner.emailAddress || owner.displayName || '', members: [] } });
+    await syncNow(true);
+    if (cloudLocal().shareStatusKind === 'warn') { leaveShared(); throw new Error(cloudLocal().lastShareMsg || 'That file couldn\'t be joined.'); }
+    await refreshMembers();
+  }
+
+  function leaveShared() {
+    localStorage.removeItem(SHARED_BASE);
+    setCloudLocal({ shared: undefined, shareStatus: undefined, shareStatusKind: undefined });
+    renderCloudStatus();
+  }
+
+  function setShareStatus(text, kind) {
+    setCloudLocal({ shareStatus: text || undefined, shareStatusKind: kind || undefined, lastShareMsg: text || undefined });
+    renderCloudStatus();
   }
 
   function deviceName() {
@@ -349,9 +518,10 @@
     const pill = $('#cloudPill');
     pill.hidden = !c.enabled;
     const needsTap = c.enabled && !tokenValid();
-    pill.classList.toggle('warn', needsTap || c.lastStatusKind === 'warn');
+    const issue = c.lastStatusKind === 'warn' || c.shareStatusKind === 'warn';
+    pill.classList.toggle('warn', needsTap || issue);
     pill.textContent = !c.enabled ? '' : needsTap ? '☁️ Tap to sync'
-      : syncing ? '☁️ Syncing...' : c.lastStatusKind === 'warn' ? '☁️ Sync issue' : '☁️ Synced';
+      : syncing ? '☁️ Syncing...' : issue ? '☁️ Sync issue' : c.shared ? '☁️👫 Synced' : '☁️ Synced';
     pill.title = c.lastSync ? `Last synced ${timeAgo(c.lastSync)}` : 'Not synced yet';
 
     const hasId = !!cloudClientId();
@@ -371,6 +541,23 @@
       ? 'Your Drive copy is locked with a passphrase. Enter the same one you used on your other device.'
       : 'Optional: lock your Drive copy with a passphrase. Use the same one on every device. If you forget it, the Drive copy can\'t be opened (your data on each device is still fine).';
     if (c.needsPassphrase) $('.cloud-pass').open = true;
+
+    // Shared plan card
+    const sh = c.shared;
+    $('#shareNeedsSync').hidden = !!c.enabled;
+    $('#shareStart').hidden = !c.enabled || !!sh;
+    $('#shareOn').hidden = !sh;
+    $('#shareInviteForm').hidden = !sh || sh.role !== 'owner';
+    if (sh) {
+      $('#shareWho').textContent = sh.role === 'owner' ? 'You started this shared plan.' : `Joined ${sh.owner ? sh.owner + '\'s' : 'a'} shared plan.`;
+      const others = (sh.members || []).filter(m => m !== c.account);
+      $('#shareMembers').textContent = others.length ? 'Shared with: ' + others.join(', ') : (sh.role === 'owner' ? 'Not shared with anyone yet. Invite them below.' : '');
+    }
+    $('#shareKeyBox').hidden = !!(window.CLOUD_CONFIG && window.CLOUD_CONFIG.googleApiKey);
+    $('#shareKey').value = c.apiKey || '';
+    const ss = $('#shareStatus');
+    ss.textContent = c.shareStatus || '';
+    ss.className = `muted small cloud-status ${c.shareStatusKind || ''}`;
   }
 
   function initCloud() {
@@ -404,6 +591,8 @@
         try { window.google.accounts.oauth2.revoke(token, () => {}); } catch (e) { /* already signed out */ }
       }
       localStorage.removeItem(CLOUD_BASE);
+      localStorage.removeItem(SHARED_BASE);
+      setCloudLocal({ shared: undefined, shareStatus: undefined, shareStatusKind: undefined, fileScope: undefined });
       setCloudLocal({ enabled: undefined, token: undefined, tokenExpires: undefined, tokenClient: undefined, account: undefined, lastSync: undefined, lastStatus: undefined, lastStatusKind: undefined, dirty: undefined, everConnected: undefined });
       renderCloudStatus();
     });
@@ -427,6 +616,47 @@
       if (cloudLocal().enabled) syncNow(true);
     });
 
+    // Shared plan buttons.
+    const busy = async (btn, fn) => {
+      btn.disabled = true;
+      try { await fn(); } catch (e) { setShareStatus(e.message, 'warn'); } finally { btn.disabled = false; renderCloudStatus(); }
+    };
+    $('#shareCreate').addEventListener('click', e => busy(e.currentTarget, async () => {
+      if (!tokenValid()) await connectGoogle();
+      await startShared();
+      setShareStatus('', '');
+      toast('👫 Shared plan started. Now invite them.');
+      $('#shareEmail').focus();
+    }));
+    $('#shareJoin').addEventListener('click', e => busy(e.currentTarget, async () => {
+      await joinShared();
+      toast('👫 Joined the shared plan');
+    }));
+    $('#shareInviteForm').addEventListener('submit', e => {
+      e.preventDefault();
+      const email = $('#shareEmail').value.trim();
+      if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { setShareStatus('That doesn\'t look like an email address.', 'warn'); return; }
+      busy(e.submitter || $('#shareInviteForm button'), async () => {
+        await invite(email);
+        $('#shareEmail').value = '';
+        setShareStatus(`Invited ${email}. Google emails them a link; then they tap Join a shared plan in their Meal Pond.`, '');
+      });
+    });
+    $('#shareLeave').addEventListener('click', () => {
+      const owner = cloudLocal().shared && cloudLocal().shared.role === 'owner';
+      if (!confirm(owner
+        ? 'Stop syncing this shared plan on this device? Your meals and plans stay here. The shared file stays in your Google Drive (delete it there to stop sharing for everyone).'
+        : 'Leave the shared plan on this device? Your meals and plans stay here, and the shared plan carries on for the others.')) return;
+      leaveShared();
+      toast('Left the shared plan');
+    });
+    $('#shareKeyForm').addEventListener('submit', e => {
+      e.preventDefault();
+      setCloudLocal({ apiKey: $('#shareKey').value.trim() || undefined });
+      renderCloudStatus();
+      toast('🔑 Key saved');
+    });
+
     // Changes on this device.
     document.addEventListener('meal:saved', onLocalChange);
     // Coming back to the app: pick up changes from other devices; leaving: push ours.
@@ -443,6 +673,6 @@
   }
 
   // Exposed for testing.
-  window.MealPondCloud = { merge3 };
+  window.MealPondCloud = { merge3, leaveShared };
   initCloud();
 })();
