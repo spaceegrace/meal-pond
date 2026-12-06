@@ -1,4 +1,4 @@
-/* Daily Checklist Hub + Progress Pond: kawaii pink frog-pond theme 🐢🌸 */
+/* Meal Pond base theme: cozy, rounded pond look (meals.css adds the green palette) 🐢 */
 :root {
   --bg: #fff0f6;
   --dot: #ffd6e7;
@@ -11,7 +11,7 @@
   --accent-text: #c2286f;   /* pink text on light backgrounds */
   --accent-soft: #ffe1ee;
   --on-accent: #ffffff;
-  --leaf: #2a7d38;          /* frog green */
+  --leaf: #2a7d38;          /* leaf green */
   --leaf-soft: #e3f5e1;
   --danger: #c62a47;
   --shadow: 0 4px 0 #ffd6e7, 0 8px 24px rgba(214, 51, 127, .08);
@@ -122,7 +122,7 @@ label.switch span::after { content: " 🌙"; }
 .pill.live { background: var(--accent-soft); color: var(--accent-text); }
 .pill.live::before { content: "🌱 "; }
 
-/* Progress: a frog hops along the bar */
+/* Progress bars */
 .progress-head { display: flex; justify-content: space-between; margin-bottom: 10px; font-weight: 800; }
 .progress-head strong::before { content: "🪷 "; }
 #progressLabel { color: var(--accent-text); }
@@ -332,7 +332,7 @@ section[aria-label="Evening Review"] .category-head h3::before { content: "🌙 
 }
 
 /* =========================================================
-   Motivation bar (from Progress Pond)
+   Motivation bar
    ========================================================= */
 .motivation-bar {
   position: sticky; top: 8px; z-index: 20;
@@ -357,7 +357,7 @@ section[aria-label="Evening Review"] .category-head h3::before { content: "🌙 
 @keyframes quote-in { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
 
 /* =========================================================
-   Progress Pond tab
+   Pond cards
    ========================================================= */
 .pond-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; align-items: start; }
 .pond-grid .wide { grid-column: 1 / -1; }
@@ -452,7 +452,7 @@ section[aria-label="Evening Review"] .category-head h3::before { content: "🌙 
   * { transition: none !important; }
 }
 
-/* ---------- Pick a day (Progress Pond) ---------- */
+/* ---------- Pick a day ---------- */
 .past-day-note {
   margin: 8px 0 0; padding: 8px 12px; border-radius: 12px;
   background: var(--accent-soft); color: var(--accent-text); font-weight: 700; font-size: .85rem;

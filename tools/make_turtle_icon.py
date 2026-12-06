@@ -1,6 +1,6 @@
 # Draws the Meal Pond app icon: a pixel-art turtle seen from above, swimming
 # diagonally toward the top-right corner, on a gridded light-green background
-# (the same style as the Daily Hub's frog icon).
+# with black outlines.
 #
 # The turtle is described in its own coordinates (nose pointing along +u), turned
 # 45 degrees, then sampled onto a 21x21 grid. The largest size is picked that still
@@ -18,7 +18,7 @@ COLORS = {
     'S': (20, 120, 50),           # dark shell lines
     's': (60, 175, 85),           # light shell plates
     'Y': (255, 250, 160),         # shell rim
-    'G': (0, 155, 0),             # skin (same green as the frog)
+    'G': (0, 155, 0),             # skin
 }
 BG_GREEN = (196, 238, 204)        # light mint, like the Meal Pond theme
 BG_LINE = (228, 250, 232)
@@ -130,7 +130,7 @@ def render(grid, path, size=1024):
             x1, y1 = round((x + 1) * cell), round((y + 1) * cell)
             c = grid[y][x]
             d.rectangle([x0 + 2, y0 + 2, x1 - 3, y1 - 3], fill=BG_GREEN if c is None else COLORS[c])
-            if c is None:  # soft inner line on background cells, as in the frog icon
+            if c is None:  # soft inner line on background cells
                 d.rectangle([x0 + 4, y0 + 4, x1 - 5, y1 - 5], outline=BG_LINE, width=1)
     img.save(path)
 

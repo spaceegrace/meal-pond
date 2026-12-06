@@ -1,8 +1,7 @@
 /* Cloud sync settings.
    Your Google OAuth client ID (it ends in ".apps.googleusercontent.com").
    A client ID is not a secret: it only says which Google Cloud project is
-   asking. This is the same one the Daily Hub uses; it works here because its
-   authorized origin, https://spaceegrace.github.io, covers /meal-pond/ too.
+   asking. Its authorized JavaScript origin must be https://spaceegrace.github.io.
    Leave it empty to paste one in the app's Settings tab instead (that copy is
    saved on each device separately). */
 window.CLOUD_CONFIG = {

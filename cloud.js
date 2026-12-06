@@ -1,12 +1,9 @@
 /* =========================================================
    Meal Pond cloud sync with your own Google Drive
-   (adapted from the Daily Hub's Progress Pond sync)
    - Signs in with Google (Google Identity Services token client) and asks
      only for the "drive.appdata" scope: a hidden app folder in your Drive
      that this app can see and nothing else can.
-   - Saves one file there (meal-pond-data.json). If the Daily Hub uses the
-     same Google client ID, both apps share that hidden folder but each keeps
-     its own file, so they never touch each other's data.
+   - Saves one file there (meal-pond-data.json).
    - Syncs when the app opens, a few seconds after a change, when you come
      back to the app, when you leave it, and every 5 minutes while it's open.
    - Merges with the copy from your other devices item by item, so meals,
@@ -21,7 +18,7 @@
   const APP_TAG = 'meal-pond';
   const CLOUD_SCOPE = 'https://www.googleapis.com/auth/drive.appdata';
   const SYNC_KEYS = ['MealPond_V1'];
-  // The Daily Hub on the same site uses "cloudSync" and "cloudSync_base": keep ours apart.
+  // Named for Meal Pond, so they can't clash with other apps on the same site.
   const CLOUD_LOCAL = 'MealPond_cloudSync';    // this device's sync settings (never uploaded)
   const CLOUD_BASE = 'MealPond_cloudBase';     // the data as of the last sync (for merging)
   const DRIVE = 'https://www.googleapis.com/drive/v3';
@@ -48,7 +45,9 @@
   }
   function tokenValid() {
     const c = cloudLocal();
-    return !!(c.token && c.tokenExpires && Date.now() < c.tokenExpires - 60 * 1000);
+    // If the client ID ever changes, a sign-in made with the old one no longer counts.
+    return !!(c.token && c.tokenExpires && Date.now() < c.tokenExpires - 60 * 1000 &&
+      (!c.tokenClient || c.tokenClient === cloudClientId()));
   }
 
   /* ---------- Three-way merge ----------
@@ -169,7 +168,7 @@
             reject(new Error('Please allow access to the app\'s Drive folder to sync.'));
             return;
           }
-          setCloudLocal({ enabled: true, token: resp.access_token, tokenExpires: Date.now() + (Number(resp.expires_in) || 3600) * 1000 });
+          setCloudLocal({ enabled: true, token: resp.access_token, tokenExpires: Date.now() + (Number(resp.expires_in) || 3600) * 1000, tokenClient: clientId });
           resolve();
         },
         error_callback: err => reject(new Error(err && err.type === 'popup_closed' ? 'Sign-in was cancelled.' : 'Google sign-in did not open (allow pop-ups for this site).'))
@@ -405,7 +404,7 @@
         try { window.google.accounts.oauth2.revoke(token, () => {}); } catch (e) { /* already signed out */ }
       }
       localStorage.removeItem(CLOUD_BASE);
-      setCloudLocal({ enabled: undefined, token: undefined, tokenExpires: undefined, account: undefined, lastSync: undefined, lastStatus: undefined, lastStatusKind: undefined, dirty: undefined, everConnected: undefined });
+      setCloudLocal({ enabled: undefined, token: undefined, tokenExpires: undefined, tokenClient: undefined, account: undefined, lastSync: undefined, lastStatus: undefined, lastStatusKind: undefined, dirty: undefined, everConnected: undefined });
       renderCloudStatus();
     });
     $('#cloudPassForm').addEventListener('submit', e => {

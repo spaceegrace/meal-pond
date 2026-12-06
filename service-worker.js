@@ -1,7 +1,7 @@
 // Meal Pond: network-first so updates show right away; the cache is the offline fallback.
-// Only touches caches named "meal-pond-*" so the Daily Hub's cache is left alone.
+// Only touches caches named "meal-pond-*", so other apps on the same site keep theirs.
 const CACHE_PREFIX = "meal-pond-";
-const CACHE_NAME = CACHE_PREFIX + "v4";
+const CACHE_NAME = CACHE_PREFIX + "v5";
 
 const FILES_TO_CACHE = [
   "./",

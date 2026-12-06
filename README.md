@@ -2,8 +2,6 @@
 
 A cozy, turtle-themed app for planning meals and keeping an eye on carbs and exercise. It's meal-plan first: plan the week, then tick off what you actually ate. It runs entirely in the browser and has no build step.
 
-It's the sibling of [Daily Checklist Hub + Progress Pond](https://github.com/spaceegrace/daily-graph-pro), made for someone who doesn't have diabetes and just wants to plan meals and track carbs and movement.
-
 ## Tabs
 
 ### 🌱 Today
@@ -46,11 +44,9 @@ Everything stays in your browser's `localStorage` under `MealPond_V1`. Nothing i
 | `MealPond_lastQuote` | which quote was shown last (this device only) |
 | `MealPond_cloudSync`, `MealPond_cloudBase` | this device's sync settings and the last synced copy (never uploaded) |
 
-If this is hosted on the same site as the Daily Hub (e.g. both on `spaceegrace.github.io`), dark mode starts out matching the Hub's setting. The two apps never touch each other's data.
-
 ## ☁️ Cloud sync with Google Drive
 
-Sign in with Google in **Settings → Cloud sync** and Meal Pond keeps a copy of your meals, plans, groceries and exercise in a hidden app folder in **your own** Google Drive, so every device you sign in on stays up to date. It works just like the Daily Hub's sync:
+Sign in with Google in **Settings → Cloud sync** and Meal Pond keeps a copy of your meals, plans, groceries and exercise in a hidden app folder in **your own** Google Drive, so every device you sign in on stays up to date.
 
 * It only asks for its own folder (`drive.appdata`), so it can't see your other Drive files.
 * **When it syncs:** when the app opens, a few seconds after you change something, when you come back to the app, when you leave it, and every 5 minutes while it's open. The pill at the top shows ☁️ Synced, Syncing... or Tap to sync.
@@ -62,9 +58,9 @@ Sign in with Google in **Settings → Cloud sync** and Meal Pond keeps a copy of
 * **🔒 Passphrase (optional):** encrypts the Drive copy (AES-256) on your device before upload. Use the same passphrase on every device. If you forget it, the Drive copy can't be opened, but each device's data is fine.
 * **Turn off sync** on a device any time. Your data stays on the device and in Drive.
 
-**Google setup:** `cloud-config.js` uses the same Google client ID as the Daily Hub. Its authorized origin, `https://spaceegrace.github.io`, already covers `/meal-pond/`, so there's nothing more to set up. The two apps share Drive's hidden app folder but each keeps its own file (`meal-pond-data.json` here, `frog-hub-data.json` for the Hub), and their sync settings on the device are stored under different names. Google's sign-in screen shows the app name from that Google Cloud project.
+**Google setup:** `cloud-config.js` holds the Google client ID from your Google Cloud project. Its authorized JavaScript origin is `https://spaceegrace.github.io`, which covers `/meal-pond/`. Sign-in needs the app open from a web address (GitHub Pages or `localhost`), not a double-clicked file.
 
-For a different Google Cloud project, follow the steps in the [Daily Hub README](https://github.com/spaceegrace/daily-graph-pro#one-time-google-setup-about-15-minutes), then put the new client ID in `cloud-config.js` (or paste it in Settings). Sign-in needs the app open from a web address (GitHub Pages or `localhost`), not a double-clicked file.
+To use a different Google Cloud project: enable the **Google Drive API**, set up the OAuth consent screen (add yourself as a test user and the `.../auth/drive.appdata` scope), create a **Web application** client ID with `https://spaceegrace.github.io` as an authorized JavaScript origin, then put it in `cloud-config.js` (or paste it in Settings).
 
 ## 📁 Files
 

@@ -169,8 +169,8 @@
   // ---------- dark mode ----------
   function applyDark() {
     let dark = state.settings.darkMode;
-    if (dark == null) { // follow the Daily Hub's choice if it's on the same site
-      try { dark = !!JSON.parse(localStorage.getItem('dailyChecklistData')).settings.darkMode; } catch (e) { dark = false; }
+    if (dark == null) { // until you choose, follow the phone or computer's own setting
+      dark = !!(window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
     }
     document.body.classList.toggle('dark-mode', dark);
     $('#darkModeToggle').checked = dark;
